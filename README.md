@@ -1,0 +1,27 @@
+# Ningyōshi (人形師)
+
+*Local by design. Distributed by choice.*
+
+Ningyōshi is an open-source project to build an event-driven agent runtime
+in Gleam on the BEAM. The goal is to run a workflow on a laptop, connect
+to an always-on service when useful, and pick up the work from either side.
+
+Imagine a failed build starts an investigation overnight. In the morning
+you open the run from your terminal, inspect the failing test, and ask a
+different agent to review the proposed patch. The task, evidence, and
+pending decisions travel together.
+
+## Project status
+
+We are defining the development harness. There is no runnable release yet.
+Our first milestone is a handoff between two coding sessions working on
+Ningyōshi itself.
+
+- [Vision, design principles, and first milestone](docs/VISION.md)
+- [Working in this repository](AGENTS.md)
+
+## License
+
+Copyright (C) 2026 Christopher Schmitt
+
+Ningyōshi is licensed under the [GNU Affero General Public License, version 3](LICENSE).
