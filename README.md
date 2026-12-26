@@ -21,6 +21,7 @@ Ningyōshi itself.
 - [Working in this repository](AGENTS.md)
 - [Development harness](.harness/README.md)
 - [Repository layout](docs/REPOSITORY_LAYOUT.md)
+- [Development setup and commands](docs/guides/development.md)
 
 ## License
 

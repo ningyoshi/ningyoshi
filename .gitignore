@@ -1,0 +1,26 @@
+# Gleam and BEAM build outputs
+build/
+_build/
+_evm/
+*.beam
+*.ez
+erl_crash.dump
+.rebar3/
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Caches, session transcripts, and runtime state
+.cache/
+*.log
+.ningyoshi/
+
+# Editor and OS temporary files
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store

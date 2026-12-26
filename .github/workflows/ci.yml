@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/runtime
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pinned Erlang/OTP and Gleam
+        uses: erlef/setup-beam@v1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+
+      - name: Check formatting
+        run: gleam format --check
+
+      - name: Type check
+        run: gleam check
+
+      - name: Build
+        run: gleam build
+
+      - name: Run tests
+        run: gleam test

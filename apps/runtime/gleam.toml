@@ -1,0 +1,11 @@
+name = "ningyoshi"
+version = "0.1.0"
+description = "An event-driven agent runtime for the BEAM"
+licences = ["AGPL-3.0-only"]
+target = "erlang"
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+
+[dev_dependencies]
+unitest = ">= 2.0.0 and < 3.0.0"
