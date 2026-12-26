@@ -1,25 +1,29 @@
 # Repository layout
 
 This document defines where project artifacts belong. It distinguishes the
-initial Gleam project layout from directories reserved for later growth.
+initial monorepo layout from directories reserved for later growth.
 Create a directory when it has a concrete purpose and contents.
 
 ## Initial layout
 
-The development harness and the product share a repository. The native
-runtime starts as a single Gleam project at the repository root.
+The development harness and the product share a monorepo. The native
+runtime is the first independent Gleam project, located at `apps/runtime/`.
+The repository root is not a Gleam package. See
+[ADR 0001](adr/0001-monorepo-layout.md) for the rationale.
 
 ```text
 ningyoshi/
 ├── AGENTS.md
 ├── README.md
 ├── LICENSE
-├── gleam.toml
-├── manifest.toml
-├── src/
-│   ├── ningyoshi.gleam
-│   └── ningyoshi/
-├── test/
+├── apps/
+│   └── runtime/
+│       ├── gleam.toml
+│       ├── manifest.toml
+│       ├── src/
+│       │   ├── ningyoshi.gleam
+│       │   └── ningyoshi/
+│       └── test/
 ├── .github/
 │   └── workflows/
 ├── .harness/
@@ -29,29 +33,35 @@ ningyoshi/
 │   └── README.md
 ├── docs/
 │   ├── VISION.md
-│   └── REPOSITORY_LAYOUT.md
+│   ├── REPOSITORY_LAYOUT.md
+│   └── adr/
+│       └── 0001-monorepo-layout.md
 └── work/
     ├── README.md
     └── backlog/
 ```
 
-The Gleam bootstrap introduces the package files and code directories.
-This document does not create them or prescribe the final runtime architecture.
+The Gleam bootstrap introduces the package files and code directories under
+`apps/runtime/`. This document does not create them or prescribe the final
+runtime architecture. Run component-specific Gleam commands from that
+component's directory (for the runtime, `apps/runtime/`).
 
 ## Source code and tests
 
+The following source and test paths are relative to `apps/runtime/`.
+Other Gleam components follow the same package-local conventions.
+
 | Location | Responsibility |
 | --- | --- |
-| `gleam.toml` | Root package metadata, target, and dependencies. |
+| `gleam.toml` | Component package metadata, target, and dependencies. |
 | `manifest.toml` | Resolved dependency versions. Commit this file. |
 | `src/ningyoshi.gleam` | Application entry point and composition of the runtime. |
 | `src/ningyoshi/<capability>.gleam` | Feature modules and their public functions and types. |
 | `src/ningyoshi/<capability>/` | Related modules when a capability needs subdivision. |
-| `test/` | Unit tests and necessary integration tests for the root package. |
+| `test/` | Unit tests and necessary integration tests for the component. |
 | `test/ningyoshi/` | Tests organized by the corresponding source capability. |
 | `test/integration/` | Cross-component tests, when needed. |
 | `test/support/` | Test-only helpers, fakes, and fixtures, when shared. |
-| `.github/workflows/` | Repository CI, release, and other GitHub automation. |
 
 Keep implementation-specific types and helpers close to the module that
 owns them. Name modules for responsibilities rather than generic categories
@@ -63,10 +73,14 @@ the testing policy in [AGENTS.md](../AGENTS.md). Test discovery and selective
 execution depend on the chosen runner and must be documented with the
 development tooling.
 
-Keep package configuration, development toolchain pins, and the common
-developer command entry point at the root. Keep generated build outputs
-(such as `build/`), local environment secrets, caches, session transcripts,
-and runtime state out of version control.
+Keep package configuration and dependency manifests within their owning
+component. Keep shared development toolchain pins, repository-level
+configuration, and any common developer command entry point at the root.
+Repository CI, release, and other GitHub automation live under
+`.github/workflows/` and run relevant checks in each component directory.
+Keep generated build outputs (such as component-local `build/` directories),
+local environment secrets, caches, session transcripts, and runtime state
+out of version control.
 
 ## Project knowledge
 
@@ -116,21 +130,22 @@ GitHub Actions definitions belong under `.github/workflows/`, development
 agent workflows under `.harness/workflows/`, and example user-configurable
 runtime workflows under `examples/`.
 
-## Growth into a monorepo
+## Monorepo component boundaries
 
-The following locations are reserved for future components. They do not
-imply that those components must be implemented or packaged separately.
+These locations are the extension points for the monorepo. Only the runtime
+application is required for the initial bootstrap. Introduce other components
+when they have a concrete purpose.
 
 | Location | Responsibility |
 | --- | --- |
-| `apps/<name>/` | Independently built or deployed applications, if we split the root application. |
+| `apps/<name>/` | Independently built or deployed applications, starting with `apps/runtime/`. |
 | `packages/<name>/` | Independently reusable first-party libraries. |
 | `plugins/<name>/` | First-party external runtime plugins, each with its own manifest and build/test instructions. |
 | `sdk/<language>/` | SDKs for external plugin or client developers. |
 | `contracts/<protocol>/` | Versioned public wire schemas and protocol test vectors. |
 | `examples/<name>/` | Runnable examples and sample user configuration/workflows. |
 
-A separately packaged Gleam component uses its own `gleam.toml`,
+Each Gleam component uses its own `gleam.toml`,
 `manifest.toml`, `src/`, and `test/`. Dependencies between packages
 must be explicit and follow the documented architecture. Extract a
 package only when a real build, deployment, reuse, or ownership requirement

@@ -4,6 +4,8 @@ Read [the project vision](docs/VISION.md) before making design decisions.
 It describes the intended product. Check the repository for what exists today.
 Read the [repository layout](docs/REPOSITORY_LAYOUT.md) before introducing
 or moving files. Follow the documented ownership and placement rules.
+The initial Gleam project belongs in `apps/runtime/`. Run Gleam commands
+from the owning component's directory, not from the repository root.
 
 Read the [development harness](.harness/README.md) for role definitions,
 workflow selection, task records, and review handoffs.
