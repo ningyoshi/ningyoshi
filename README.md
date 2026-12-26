@@ -19,6 +19,8 @@ Ningyōshi itself.
 
 - [Vision, design principles, and first milestone](docs/VISION.md)
 - [Working in this repository](AGENTS.md)
+- [Development harness](.harness/README.md)
+- [Repository layout](docs/REPOSITORY_LAYOUT.md)
 
 ## License
 

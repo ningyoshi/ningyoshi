@@ -2,10 +2,18 @@
 
 Read [the project vision](docs/VISION.md) before making design decisions.
 It describes the intended product. Check the repository for what exists today.
+Read the [repository layout](docs/REPOSITORY_LAYOUT.md) before introducing
+or moving files. Follow the documented ownership and placement rules.
+The initial Gleam project belongs in `apps/runtime/`. Run Gleam commands
+from the owning component's directory, not from the repository root.
+
+Read the [development harness](.harness/README.md) for role definitions,
+workflow selection, task records, and review handoffs.
 
 ## Start a task
 
-1. Read the task, its acceptance criteria, and any linked specifications.
+1. Select the workflow and role for the current task. Read its acceptance
+   criteria and linked specifications. Record the workflow revision.
 2. Check the current branch and working tree. Preserve unrelated changes.
 3. Work on a dedicated branch. Never push directly to `main`. Open a pull
    request for review and leave the merge to the maintainer.
@@ -21,6 +29,22 @@ It describes the intended product. Check the repository for what exists today.
   duplication is fine while the common behavior is still unclear.
 - If a less familiar approach is necessary, explain the constraint in the
   PR and test the behavior that justifies the extra complexity.
+
+## Prefer unit tests
+
+- Test behavior at the smallest practical scope. Unit tests are the
+  default for business logic, validation, state transitions, and error
+  handling. Prefer deterministic tests without network, database, or
+  external process dependencies.
+- Keep pure logic separate from I/O where practical. Exercise public
+  behavior rather than private implementation details.
+- Use integration tests for interactions that unit tests cannot reliably
+  verify, such as persistence, plugin protocols, and OTP supervision.
+  Reserve end-to-end tests for a small set of important user journeys.
+- Avoid repeating unit-level cases in integration suites. Explain the
+  distinct risk covered by each new integration or end-to-end test.
+- Verify regression fixes at the lowest test level that reproduces the
+  failure. Do not trade necessary boundary coverage for a test-count target.
 
 ## Make the work reviewable
 
