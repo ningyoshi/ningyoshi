@@ -1,0 +1,34 @@
+# Provisional format for manual execution. No interpreter required.
+name: feature
+version: 1
+start: plan
+steps:
+  plan:
+    role: planner
+    transitions:
+      planned: implement
+      blocked: pause
+  implement:
+    role: developer
+    transitions:
+      implemented: review
+      blocked: pause
+  review:
+    role: reviewer
+    fresh_session: true
+    transitions:
+      accepted: acceptance
+      changes_requested: implement
+      blocked: pause
+  acceptance:
+    role: maintainer
+    transitions:
+      accepted: complete
+      changes_requested: implement
+      blocked: pause
+stop_states:
+  - complete
+  - pause
+
+# The maintainer explicitly authorizes each iteration during bootstrap.
+# A paused run resumes at the blocked step after its prerequisite is resolved.
