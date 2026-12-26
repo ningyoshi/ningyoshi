@@ -14,6 +14,14 @@ an incoming message, a scheduled check, or a monitoring alert.
 
 ## Design principles
 
+### Prefer boring code
+
+Choose established patterns and idiomatic code that the next contributor
+can understand, test, and change. For example, someone investigating a
+failed workflow should be able to follow the state transition and see
+where the retry decision was made. When two designs meet the requirements,
+prefer the one that makes that path easier to trace.
+
 ### Start locally and connect by choice
 
 A local run needs no Ningyōshi server or hosted account. A selected model

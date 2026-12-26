@@ -10,6 +10,18 @@ It describes the intended product. Check the repository for what exists today.
 3. Work on a dedicated branch. Never push directly to `main`. Open a pull
    request for review and leave the merge to the maintainer.
 
+## Prefer boring, maintainable code
+
+- Follow established practices for the language and the patterns already
+  used in the surrounding code. Prefer standard library functions when they
+  fit the task.
+- Use names that describe intent. Keep control flow, state changes, and
+  error handling easy to trace.
+- Introduce an abstraction when it solves a concrete problem. A little
+  duplication is fine while the common behavior is still unclear.
+- If a less familiar approach is necessary, explain the constraint in the
+  PR and test the behavior that justifies the extra complexity.
+
 ## Make the work reviewable
 
 - Keep the change scoped to the task. Record decisions that affect public
