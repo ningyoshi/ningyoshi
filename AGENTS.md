@@ -3,9 +3,13 @@
 Read [the project vision](docs/VISION.md) before making design decisions.
 It describes the intended product. Check the repository for what exists today.
 
+Read the [development harness](.harness/README.md) for role definitions,
+workflow selection, task records, and review handoffs.
+
 ## Start a task
 
-1. Read the task, its acceptance criteria, and any linked specifications.
+1. Select the workflow and role for the current task. Read its acceptance
+   criteria and linked specifications. Record the workflow revision.
 2. Check the current branch and working tree. Preserve unrelated changes.
 3. Work on a dedicated branch. Never push directly to `main`. Open a pull
    request for review and leave the merge to the maintainer.
