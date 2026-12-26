@@ -1,0 +1,23 @@
+# Provisional format for manual execution. No interpreter required.
+name: documentation
+version: 1
+start: implement
+steps:
+  implement:
+    role: developer
+    transitions:
+      implemented: acceptance
+      blocked: pause
+  acceptance:
+    role: maintainer
+    transitions:
+      accepted: complete
+      changes_requested: implement
+      blocked: pause
+stop_states:
+  - complete
+  - pause
+
+# Suitable for a small documentation change when the maintainer explicitly
+# chooses to skip independent review. Use feature for architecture decisions
+# that warrant a separate review.
