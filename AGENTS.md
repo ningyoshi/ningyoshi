@@ -26,6 +26,22 @@ workflow selection, task records, and review handoffs.
 - If a less familiar approach is necessary, explain the constraint in the
   PR and test the behavior that justifies the extra complexity.
 
+## Prefer unit tests
+
+- Test behavior at the smallest practical scope. Unit tests are the
+  default for business logic, validation, state transitions, and error
+  handling. Prefer deterministic tests without network, database, or
+  external process dependencies.
+- Keep pure logic separate from I/O where practical. Exercise public
+  behavior rather than private implementation details.
+- Use integration tests for interactions that unit tests cannot reliably
+  verify, such as persistence, plugin protocols, and OTP supervision.
+  Reserve end-to-end tests for a small set of important user journeys.
+- Avoid repeating unit-level cases in integration suites. Explain the
+  distinct risk covered by each new integration or end-to-end test.
+- Verify regression fixes at the lowest test level that reproduces the
+  failure. Do not trade necessary boundary coverage for a test-count target.
+
 ## Make the work reviewable
 
 - Keep the change scoped to the task. Record decisions that affect public

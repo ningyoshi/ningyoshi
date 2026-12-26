@@ -15,6 +15,9 @@ repository instructions.
   implementation conversation.
 - Inspect the diff and relevant surrounding code. Check behavior, error
   handling, contracts, maintainability, and verification.
+- Check the test suite against the unit-first policy in
+  [AGENTS.md](../../AGENTS.md). Flag integration tests that duplicate
+  unit coverage, and identify untested boundary behavior.
 - Rerun applicable checks. Treat the developer's report as evidence to
   verify rather than a substitute for inspection.
 - Keep the candidate unchanged during review. Report findings with locations,

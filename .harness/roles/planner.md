@@ -12,6 +12,8 @@ Turn the task's objective into a reviewable implementation plan.
 
 - Inspect the affected components and their public contracts.
 - Identify the smallest coherent change and the verification needed.
+- Plan unit tests first. Identify the specific cross-component risks that
+  require integration or end-to-end coverage.
 - Record assumptions, dependencies, and decisions that require the maintainer.
 - Keep the plan consistent with established patterns and idiomatic Gleam.
 

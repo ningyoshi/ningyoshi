@@ -11,7 +11,9 @@ Implement the task within the agreed scope and produce evidence.
 
 - Inspect the branch and existing changes before editing.
 - Follow the repository's programming and architecture principles.
-- Add appropriate tests and run the applicable checks.
+- Follow the unit-first testing policy in [AGENTS.md](../../AGENTS.md).
+  Add integration or end-to-end tests only for risks that require their
+  scope. Run the applicable checks.
 - Review your own diff. Keep unrelated refactoring out of the change.
 - Record the actual commands and outcomes, including failures.
 - Commit to the task branch. Do not push to main or merge the PR.

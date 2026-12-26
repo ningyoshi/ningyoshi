@@ -48,7 +48,8 @@ skipped check must be visible to the maintainer.
 
 Run `git diff --check <base> <head>` on every committed change. Verify
 relative Markdown links when documentation changes. For code, run the
-applicable component's formatter, compiler, and tests. When an executable
+applicable component's formatter, compiler, and tests. Apply the unit-first
+policy in [AGENTS.md](../AGENTS.md). When an executable
 check does not yet exist or cannot run, record the reason.
 
 When a run exposes missing context or a recurring failure, record the
