@@ -3,6 +3,9 @@
 We use this harness to develop Ningyōshi with existing coding agents. The
 maintainer executes the workflow manually until Ningyōshi can coordinate it.
 
+See the [repository layout](../docs/REPOSITORY_LAYOUT.md) for the placement
+of development harness artifacts, project knowledge, source code, and tests.
+
 ## Start a run
 
 1. Select a work item from [work/](../work/README.md) or create one using
