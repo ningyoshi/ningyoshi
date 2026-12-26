@@ -31,3 +31,10 @@ is not a runtime dependency.
   shared packages are introduced only when justified by actual reuse or
   deployment boundaries.
 - This decision defines file placement, not the internal runtime architecture.
+
+## Subsequent decision
+
+[ADR 0002](0002-adopt-elixir.md) later replaced Gleam with Elixir as the runtime
+implementation language. The component-oriented monorepo decision and file
+placement rules above remain in effect; references to Gleam record the
+historical context of this decision.

@@ -34,7 +34,7 @@ work. Offering the local machine as a worker requires a separate opt-in.
 Operators should be able to register a new event source, tool, or model
 provider without recompiling the core. Adapters translate external data
 into versioned contracts. The runtime validates inputs at the boundary
-before they enter the typed Gleam core. Plugin authors should be free to
+before they enter the typed Elixir core. Plugin authors should be free to
 choose their implementation language.
 
 ### Choose the executor at each step
