@@ -5,6 +5,8 @@
 Ningyōshi is an open-source project to build an event-driven agent runtime
 in Elixir on the BEAM. The goal is to run a workflow on a laptop, connect
 to an always-on service when useful, and pick up the work from either side.
+One installation is intended to coordinate work across many projects and
+services; workflows are not tied to a single repository.
 
 Imagine a failed build starts an investigation overnight. In the morning
 you open the run from your terminal, inspect the failing test, and ask a
