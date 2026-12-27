@@ -9,8 +9,11 @@ can mean rebuilding context by hand. Which revision did the agent test?
 What did the reviewer flag? Is it safe to repeat the last action?
 Ningyōshi aims to make those answers part of the run.
 
-Software development is our first use case. Other workflows may start from
-an incoming message, a scheduled check, or a monitoring alert.
+Software development is our first use case, not a boundary of the runtime.
+Other workflows may start from an incoming message, a scheduled check, or a
+monitoring alert. A single always-on installation should coordinate work
+across an organization's projects and services, not require a separate
+runner per repository.
 
 ## Design principles
 
@@ -28,6 +31,23 @@ A local run needs no Ningyōshi server or hosted account. A selected model
 or integration may require a network connection. Connecting to a shared
 runtime gives a developer a way to inspect, pause, or resume authorized
 work. Offering the local machine as a worker requires a separate opt-in.
+
+### Orchestrate work across project boundaries
+
+A workflow run is the central unit of execution and evidence, not a
+repository or project. A run can require zero, one, or multiple repositories
+and other resources such as issue trackers, databases, and APIs. It can
+create related runs and wait for their results. Projects are resources that
+runs may target, not mandatory execution boundaries. Local single-project
+work remains a first-class use case.
+
+One installation should support dozens of services with shared, reusable
+workflow definitions, explicit project-specific overrides, and both global
+and project-level resource limits. Access to each resource must be separately
+authorized; cross-project work does not grant blanket access. Preserve
+workspace isolation and evidence for each affected resource. Examples include
+coordinated dependency updates and investigation of failures across services.
+See [ADR 0003](adr/0003-run-centric-orchestration.md) for the domain decision.
 
 ### Extend a running installation
 
@@ -97,3 +117,5 @@ concrete improvement to the harness.
 The first milestone requires no cluster, graphical workflow editor, or
 native model client. We will defer decisions about transport, storage,
 and workflow syntax until the handoff exercise gives us evidence for them.
+The first milestone does not require multi-project execution, but its design
+must not make a single repository a mandatory property of a run.
