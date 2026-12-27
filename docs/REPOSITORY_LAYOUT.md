@@ -7,25 +7,33 @@ Create a directory when it has a concrete purpose and contents.
 ## Initial layout
 
 The development harness and the product share a monorepo. The native
-runtime is the first independent Gleam project, located at `apps/runtime/`.
-The repository root is not a Gleam package. See
-[ADR 0001](adr/0001-monorepo-layout.md) for the rationale.
+runtime is the first independent Mix project, located at `apps/runtime/`.
+The repository root is not an Elixir or Mix project. See
+[ADR 0001](adr/0001-monorepo-layout.md) for the monorepo rationale and
+[ADR 0002](adr/0002-adopt-elixir.md) for the implementation language decision.
 
 ```text
 ningyoshi/
 ├── AGENTS.md
 ├── README.md
 ├── LICENSE
+├── .tool-versions
+├── .gitignore
 ├── apps/
 │   └── runtime/
-│       ├── gleam.toml
-│       ├── manifest.toml
-│       ├── src/
-│       │   ├── ningyoshi.gleam
+│       ├── mix.exs
+│       ├── .formatter.exs
+│       ├── lib/
+│       │   ├── ningyoshi.ex
 │       │   └── ningyoshi/
+│       │       └── application.ex
 │       └── test/
+│           ├── test_helper.exs
+│           └── ningyoshi/
+│               └── application_test.exs
 ├── .github/
 │   └── workflows/
+│       └── ci.yml
 ├── .harness/
 │   ├── roles/
 │   ├── workflows/
@@ -34,30 +42,38 @@ ningyoshi/
 ├── docs/
 │   ├── VISION.md
 │   ├── REPOSITORY_LAYOUT.md
-│   └── adr/
-│       └── 0001-monorepo-layout.md
+│   ├── adr/
+│   │   ├── 0001-monorepo-layout.md
+│   │   └── 0002-adopt-elixir.md
+│   └── guides/
+│       └── development.md
 └── work/
     ├── README.md
-    └── backlog/
+    ├── backlog/
+    ├── active/
+    └── superseded/
 ```
 
-The Gleam bootstrap introduces the package files and code directories under
+The Elixir bootstrap introduces the project files and code directories under
 `apps/runtime/`. This document does not create them or prescribe the final
-runtime architecture. Run component-specific Gleam commands from that
+runtime architecture. Run component-specific Mix commands from that
 component's directory (for the runtime, `apps/runtime/`).
 
 ## Source code and tests
 
 The following source and test paths are relative to `apps/runtime/`.
-Other Gleam components follow the same package-local conventions.
+Other Elixir components follow the same project-local conventions.
 
 | Location | Responsibility |
 | --- | --- |
-| `gleam.toml` | Component package metadata, target, and dependencies. |
-| `manifest.toml` | Resolved dependency versions. Commit this file. |
-| `src/ningyoshi.gleam` | Application entry point and composition of the runtime. |
-| `src/ningyoshi/<capability>.gleam` | Feature modules and their public functions and types. |
-| `src/ningyoshi/<capability>/` | Related modules when a capability needs subdivision. |
+| `mix.exs` | Component project metadata, toolchain requirement, dependencies, and OTP application configuration. |
+| `mix.lock` | Resolved dependency versions once dependencies are introduced. Commit this file. |
+| `.formatter.exs` | Component formatter inputs and options. |
+| `lib/ningyoshi.ex` | Application entry module and composition of the runtime. |
+| `lib/ningyoshi/application.ex` | OTP application callback and root supervisor. |
+| `lib/ningyoshi/<capability>.ex` | Feature modules and their public functions and types. |
+| `lib/ningyoshi/<capability>/` | Related modules when a capability needs subdivision. |
+| `test/test_helper.exs` | ExUnit startup. |
 | `test/` | Unit tests and necessary integration tests for the component. |
 | `test/ningyoshi/` | Tests organized by the corresponding source capability. |
 | `test/integration/` | Cross-component tests, when needed. |
@@ -65,22 +81,24 @@ Other Gleam components follow the same package-local conventions.
 
 Keep implementation-specific types and helpers close to the module that
 owns them. Name modules for responsibilities rather than generic categories
-such as `utils` or `helpers`. Keep the entry point small.
+such as `utils` or `helpers`. Keep the entry module small.
 
 Prefer unit tests for logic and state transitions. Integration tests exercise
 real boundaries that cannot be verified adequately in isolation. Follow
-the testing policy in [AGENTS.md](../AGENTS.md). Test discovery and selective
-execution depend on the chosen runner and must be documented with the
-development tooling.
+the testing policy in [AGENTS.md](../AGENTS.md). ExUnit provides test
+discovery, selective execution, seeded ordering, and native assertions;
+development commands are documented in
+[the development guide](guides/development.md).
 
-Keep package configuration and dependency manifests within their owning
+Keep project configuration and dependency manifests within their owning
 component. Keep shared development toolchain pins, repository-level
 configuration, and any common developer command entry point at the root.
 Repository CI, release, and other GitHub automation live under
 `.github/workflows/` and run relevant checks in each component directory.
-Keep generated build outputs (such as component-local `build/` directories),
-local environment secrets, caches, session transcripts, and runtime state
-out of version control.
+Keep generated build, dependency, and coverage outputs (such as `_build/`,
+`deps/`, and `cover/` directories), local environment secrets, caches, session
+transcripts, and runtime state out of version control. Do not ignore
+dependency lockfiles such as `mix.lock`.
 
 ## Project knowledge
 
@@ -120,6 +138,7 @@ Ningyōshi during bootstrap. It is not the product's runtime configuration.
 | `work/backlog/` | Defined tasks that have not started. |
 | `work/active/` | Tasks in progress, including blocked tasks. |
 | `work/completed/` | Accepted tasks with their execution record. |
+| `work/superseded/` | Tasks replaced before acceptance, with their execution record and replacement reference. |
 
 Follow [the harness instructions](../.harness/README.md) and
 [work item conventions](../work/README.md) for role assignments,
@@ -145,11 +164,10 @@ when they have a concrete purpose.
 | `contracts/<protocol>/` | Versioned public wire schemas and protocol test vectors. |
 | `examples/<name>/` | Runnable examples and sample user configuration/workflows. |
 
-Each Gleam component uses its own `gleam.toml`,
-`manifest.toml`, `src/`, and `test/`. Dependencies between packages
-must be explicit and follow the documented architecture. Extract a
-package only when a real build, deployment, reuse, or ownership requirement
-justifies it.
+Each Elixir component uses its own `mix.exs`, `mix.lock` when it has
+dependencies, `lib/`, and `test/`. Dependencies between components must be
+explicit and follow the documented architecture. Extract a package only when
+a real build, deployment, reuse, or ownership requirement justifies it.
 
 External plugins communicate through documented contracts; they must not
 import private runtime implementation modules. Third-party plugins can

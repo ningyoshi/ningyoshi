@@ -1,0 +1,29 @@
+# Elixir and BEAM build outputs
+_build/
+deps/
+build/
+*.beam
+*.ez
+erl_crash.dump
+
+# Coverage reports
+cover/
+*.coverdata
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Caches and runtime state
+.cache/
+*.log
+.ningyoshi/
+
+# Editor and OS temporary files
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store
