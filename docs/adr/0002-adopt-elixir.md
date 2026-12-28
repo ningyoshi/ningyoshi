@@ -4,7 +4,7 @@
 
 Ningyōshi's product vision and BEAM architecture do not depend on a specific
 BEAM source language. The initial bootstrap selected Gleam and was proposed in
-[PR #4](https://github.com/ningyoshi/ningyoshi/pull/4) for task NIN-002. That
+[PR #4](https://github.com/ningyoshi/ningyoshi/pull/4) for the Gleam bootstrap. That
 pull request was closed without merging when the maintainer changed the
 implementation language.
 
@@ -31,9 +31,9 @@ project or umbrella project. Component boundaries and file placement remain as
 defined in [ADR 0001](0001-monorepo-layout.md) and the
 [repository layout](../REPOSITORY_LAYOUT.md).
 
-The prior Gleam bootstrap and task [NIN-002](../../work/superseded/NIN-002.md)
+The prior Gleam bootstrap and task [issue #9](https://github.com/ningyoshi/ningyoshi/issues/9)
 are preserved as historical records and superseded by this decision and
-NIN-003.
+[issue #10](https://github.com/ningyoshi/ningyoshi/issues/10).
 
 ## Consequences
 

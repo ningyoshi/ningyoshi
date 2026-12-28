@@ -25,7 +25,7 @@ and resource limits apply even when a run crosses project boundaries.
 A local standalone run remains valid without a central service.
 
 The [vision](../VISION.md) describes the product requirement, and
-[NIN-001](../../work/backlog/NIN-001.md) will define the initial architecture.
+[issue #8](https://github.com/ningyoshi/ningyoshi/issues/8) will define the initial architecture.
 
 ## Consequences
 

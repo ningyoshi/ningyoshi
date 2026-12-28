@@ -8,8 +8,9 @@ of development harness artifacts, project knowledge, source code, and tests.
 
 ## Start a run
 
-1. Select a work item from [work/](../work/README.md) or create one using
-   the [task template](templates/task.md).
+1. Select an open [GitHub issue](https://github.com/ningyoshi/ningyoshi/issues) or create one using
+   the [task template](../.github/ISSUE_TEMPLATE/task.md). Confirm the
+   objective, acceptance criteria, and maintainer authorization.
 2. Select a workflow from [workflows/](workflows/). Record its source
    revision in the task. Assign an executor to each step when it is reached.
 3. Give the executor the task, selected role, applicable specifications,
@@ -22,6 +23,30 @@ They are versioned examples of what the runtime will need to support.
 They do not require a separate workflow implementation during bootstrap.
 A stop state of `pause` suspends execution until the maintainer resolves the
 blocker. A stop state of `complete` records the end of the run.
+
+## Task tracking
+
+GitHub Issues are the source of truth for development work items, not files
+in the repository. Use the GitHub issue number as the task identifier. Keep specifications,
+architecture decisions, roles, and workflow definitions in version control.
+Do not commit task status, checklists for individual work items, or handoffs
+as separate task files.
+
+An open issue represents pending or ongoing work. Record workflow progress,
+blockers, assignments, and handoffs in issue comments or the linked PR.
+Use GitHub's issue state for completion or supersession. Close an issue as
+completed only after maintainer acceptance; close superseded work as not
+planned and link its replacement. A blocked issue remains open. Link PRs
+with `Refs #<issue>`; use closing keywords only if merging is explicitly
+the acceptance action. Do not maintain a second status register.
+
+Record the issue URL, the actual task criteria or their snapshot reference,
+and the workflow revision for each run. Record approved scope changes in
+an issue comment, rather than silently changing the assignment. The issue
+and its linked PRs must provide enough context for a fresh session to resume.
+
+These conventions apply to developing Ningyōshi. They do not require the
+product to use GitHub as its task source.
 
 ## Roles
 
@@ -36,8 +61,8 @@ to the workflow's independence requirements.
 ## Evidence
 
 Use the [handoff template](templates/handoff.md) to record each step.
-Keep records in the task or in the associated pull request, and link to
-them from the task. Record the selected executor and model if known.
+Keep records in issue comments or the associated pull request, and link to
+them from the issue. Record the selected executor and model if known.
 
 Give independent reviewers the task, relevant specifications, exact
 revision, and evidence. Keep implementation chat history out of the

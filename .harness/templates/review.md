@@ -1,6 +1,6 @@
 # Review
 
-- Task ID:
+- Task issue / URL:
 - Reviewer / model (if known):
 - Base revision:
 - Candidate revision:

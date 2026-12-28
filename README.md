@@ -24,6 +24,7 @@ sessions working on Ningyōshi itself.
 - [Development setup and commands](docs/guides/development.md)
 - [Development harness](.harness/README.md)
 - [Repository layout](docs/REPOSITORY_LAYOUT.md)
+- [Work items and backlog](https://github.com/ningyoshi/ningyoshi/issues)
 
 ## License
 

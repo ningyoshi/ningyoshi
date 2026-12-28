@@ -12,11 +12,14 @@ workflow selection, task records, and review handoffs.
 
 ## Start a task
 
-1. Select the workflow and role for the current task. Read its acceptance
-   criteria and linked specifications. Record the workflow revision.
+1. Select a GitHub issue and the workflow and role for the current task.
+   Read its acceptance criteria and linked specifications. Record the
+   issue reference, task snapshot, and workflow revision. Do not create
+   repository files to track individual work items.
 2. Check the current branch and working tree. Preserve unrelated changes.
 3. Work on a dedicated branch. Never push directly to `main`. Open a pull
-   request for review and leave the merge to the maintainer.
+   request linked to the issue for review and leave the merge to the
+   maintainer.
 
 ## Prefer boring, maintainable code
 
@@ -58,7 +61,7 @@ workflow selection, task records, and review handoffs.
 
 ## Hand off
 
-Update the task record or PR with the revision under review, what changed,
-the evidence, unresolved findings, and the next action. Identify who should
-take that action. A fresh session should be able to continue from this record
-and the repository without access to the original conversation.
+Update the GitHub issue or linked PR with the revision under review, what
+changed, the evidence, unresolved findings, and the next action. Identify
+who should take that action. A fresh session should be able to continue
+from the issue, PR, and repository without access to the original conversation.

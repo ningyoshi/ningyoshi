@@ -32,6 +32,8 @@ ningyoshi/
 │           └── ningyoshi/
 │               └── application_test.exs
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── task.md
 │   └── workflows/
 │       └── ci.yml
 ├── .harness/
@@ -39,19 +41,15 @@ ningyoshi/
 │   ├── workflows/
 │   ├── templates/
 │   └── README.md
-├── docs/
-│   ├── VISION.md
-│   ├── REPOSITORY_LAYOUT.md
-│   ├── adr/
-│   │   ├── 0001-monorepo-layout.md
-│   │   └── 0002-adopt-elixir.md
-│   └── guides/
-│       └── development.md
-└── work/
-    ├── README.md
-    ├── backlog/
-    ├── active/
-    └── superseded/
+└── docs/
+    ├── VISION.md
+    ├── REPOSITORY_LAYOUT.md
+    ├── adr/
+    │   ├── 0001-monorepo-layout.md
+    │   ├── 0002-adopt-elixir.md
+    │   └── 0003-run-centric-orchestration.md
+    └── guides/
+        └── development.md
 ```
 
 The Elixir bootstrap introduces the project files and code directories under
@@ -132,18 +130,16 @@ Ningyōshi during bootstrap. It is not the product's runtime configuration.
 | `.harness/README.md` | How to run the development harness manually. |
 | `.harness/roles/` | Role-specific responsibilities and outputs. |
 | `.harness/workflows/` | Development workflow definitions and transitions. |
-| `.harness/templates/` | Task, review, and handoff templates. |
+| `.harness/templates/` | Review and handoff templates for use in issues and PRs. |
+| `.github/ISSUE_TEMPLATE/` | GitHub issue templates for development work items. |
 | `.harness/skills/<name>/SKILL.md` | Reusable development skills with focused instructions, when needed. |
 | `.harness/checks/` | Harness-specific executable verification checks, when needed. |
-| `work/backlog/` | Defined tasks that have not started. |
-| `work/active/` | Tasks in progress, including blocked tasks. |
-| `work/completed/` | Accepted tasks with their execution record. |
-| `work/superseded/` | Tasks replaced before acceptance, with their execution record and replacement reference. |
 
-Follow [the harness instructions](../.harness/README.md) and
-[work item conventions](../work/README.md) for role assignments,
-evidence, and changes of task status. Keep reusable skills separate from
-one-off task instructions.
+Follow [the harness instructions](../.harness/README.md) for role
+assignments, evidence, and task status. Keep individual work items in
+[GitHub Issues](https://github.com/ningyoshi/ningyoshi/issues), not in the repository.
+Specifications and architecture decisions remain in version control.
+Keep reusable skills separate from one-off task instructions.
 
 GitHub Actions definitions belong under `.github/workflows/`, development
 agent workflows under `.harness/workflows/`, and example user-configurable

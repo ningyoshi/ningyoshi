@@ -1,6 +1,6 @@
 # Step handoff
 
-- Task ID:
+- Task issue / URL:
 - Workflow and step:
 - Role:
 - Executor / model (if known):
