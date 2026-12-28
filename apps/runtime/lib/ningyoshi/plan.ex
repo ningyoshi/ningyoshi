@@ -50,7 +50,7 @@ defmodule Ningyoshi.Plan do
 
   def resolve(definition, opts) when is_list(opts) do
     if Keyword.keyword?(opts) do
-      case normalize_workflow(definition) do
+      case Workflow.validate(definition) do
         {:ok, workflow} -> resolve_workflow(workflow, opts)
         {:error, errors} -> {:error, errors}
       end
@@ -61,8 +61,40 @@ defmodule Ningyoshi.Plan do
 
   def resolve(_definition, _opts), do: {:error, [{:invalid_field, :options}]}
 
-  defp normalize_workflow(%Workflow{} = workflow), do: {:ok, workflow}
-  defp normalize_workflow(definition), do: Workflow.validate(definition)
+  @doc """
+  Validates a resolved plan, including its workflow struct and revision pinning.
+  """
+  @spec validate(term()) :: {:ok, t()} | {:error, [term()]}
+  def validate(%__MODULE__{} = plan) do
+    case Workflow.validate(plan.workflow) do
+      {:error, errors} ->
+        {:error, errors}
+
+      {:ok, workflow} ->
+        errors =
+          []
+          |> add_error(workflow != plan.workflow, {:invalid_field, :workflow})
+          |> add_error(plan.revision != workflow.revision, {:invalid_field, :revision})
+          |> add_error(not is_map(plan.inputs), {:invalid_field, :inputs})
+          |> add_error(not is_map(plan.resource_aliases), {:invalid_field, :resource_aliases})
+          |> add_error(
+            not is_map(plan.executor_preferences),
+            {:invalid_field, :executor_preferences}
+          )
+          |> add_error(not is_map(plan.provenance), {:invalid_field, :provenance})
+
+        if errors == [] do
+          {:ok, plan}
+        else
+          {:error, Enum.reverse(errors)}
+        end
+    end
+  end
+
+  def validate(_other), do: {:error, [{:invalid_field, :plan}]}
+
+  defp add_error(errors, false, _error), do: errors
+  defp add_error(errors, true, error), do: [error | errors]
 
   defp resolve_workflow(workflow, opts) do
     profiles = Keyword.get(opts, :profiles, [])

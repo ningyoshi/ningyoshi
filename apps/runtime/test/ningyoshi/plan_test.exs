@@ -154,6 +154,28 @@ defmodule Ningyoshi.PlanTest do
     assert {:invalid_profile, :not_a_map} in errors
   end
 
+  test "revalidates workflow structs at the plan boundary" do
+    workflow = Fixture.workflow()
+    invalid = %{workflow | start_step: :missing}
+
+    assert {:error, errors} = Plan.resolve(invalid)
+    assert {:unknown_start_step, :missing} in errors
+
+    invalid_target = %{
+      workflow
+      | steps: %{
+          workflow.steps
+          | implement: %{
+              workflow.steps.implement
+              | outcomes: %{implemented: :missing, blocked: :pause}
+            }
+        }
+    }
+
+    assert {:error, errors} = Plan.resolve(invalid_target)
+    assert {:unknown_transition_target, :implement, :implemented, :missing} in errors
+  end
+
   test "rejects an invalid workflow definition before resolution" do
     assert {:error, errors} = Plan.resolve(definition(%{start_step: :missing}))
     assert {:unknown_start_step, :missing} in errors

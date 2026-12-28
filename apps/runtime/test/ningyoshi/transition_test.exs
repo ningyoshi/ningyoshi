@@ -189,6 +189,30 @@ defmodule Ningyoshi.TransitionTest do
     assert run.state == {:active, :implement}
   end
 
+  test "rejects a different resolved plan with the same workflow revision" do
+    plan_a = plan()
+    run = run(plan_a)
+    assert plan_a.revision == "feature@1"
+
+    [implement | rest] = Fixture.feature().steps
+
+    definition_b = %{
+      Fixture.feature()
+      | steps: [%{implement | outcomes: %{implemented: :complete, blocked: :pause}} | rest]
+    }
+
+    plan_b = plan(definition_b)
+    assert plan_b.revision == plan_a.revision
+    refute plan_b.workflow == plan_a.workflow
+
+    assert {:error, {:plan_mismatch, "feature@1", "feature@1"}} =
+             Transition.apply(run, plan_b, event(:implement, :implemented, "attempt-1"))
+
+    assert run.state == {:active, :implement}
+    assert run.decisions == []
+    assert run.attempts == []
+  end
+
   test "rejects malformed events" do
     plan = plan()
     run = run(plan)

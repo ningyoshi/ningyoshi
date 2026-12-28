@@ -8,8 +8,10 @@ defmodule Ningyoshi.Workflow do
   profiles and run overrides may override.
 
   `validate/1` collects all definition errors and returns `{:ok, workflow}` or
-  `{:error, reasons}`. It does not perform I/O and has no dependency on
-  plugins, storage or transport.
+  `{:error, reasons}`. It accepts a definition map or a workflow struct; a
+  struct is revalidated so callers cannot bypass validation by mutating it.
+  It does not perform I/O and has no dependency on plugins, storage or
+  transport.
   """
 
   alias Ningyoshi.Workflow.Step
@@ -60,6 +62,20 @@ defmodule Ningyoshi.Workflow do
         }
 
   @spec validate(term()) :: {:ok, t()} | {:error, [term()]}
+  def validate(%__MODULE__{} = workflow) do
+    case validate(workflow_to_definition(workflow)) do
+      {:ok, validated} ->
+        if validated == workflow do
+          {:ok, validated}
+        else
+          {:error, [{:invalid_field, :workflow}]}
+        end
+
+      {:error, errors} ->
+        {:error, errors}
+    end
+  end
+
   def validate(definition) when is_map(definition) do
     {name, errors} = validate_string_field(definition, :name, [])
     {revision, errors} = validate_string_field(definition, :revision, errors)
@@ -99,6 +115,32 @@ defmodule Ningyoshi.Workflow do
   end
 
   def validate(_definition), do: {:error, [{:invalid_field, :definition}]}
+
+  defp workflow_to_definition(%__MODULE__{} = workflow) do
+    %{
+      name: workflow.name,
+      revision: workflow.revision,
+      start_step: workflow.start_step,
+      steps: steps_to_definition(workflow.steps),
+      inputs: workflow.inputs,
+      resource_aliases: workflow.resource_aliases,
+      executor_preferences: workflow.executor_preferences,
+      stop_states: workflow.stop_states,
+      overridable: workflow.overridable
+    }
+  end
+
+  defp steps_to_definition(steps) when is_map(steps) and not is_struct(steps) do
+    Enum.map(steps, fn
+      {_name, %Step{} = step} ->
+        %{name: step.name, capabilities: step.capabilities, outcomes: step.outcomes}
+
+      {name, other} ->
+        %{name: name, capabilities: other}
+    end)
+  end
+
+  defp steps_to_definition(other), do: other
 
   defp validate_string_field(definition, field, errors) do
     case Map.get(definition, field) do

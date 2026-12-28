@@ -3,7 +3,7 @@ defmodule Ningyoshi.Transition do
   Pure workflow transition rules.
 
   An outcome event identifies the step, declared outcome, attempt ID and actor.
-  Only an outcome declared for the active step of the run's pinned plan is
+  Only an outcome declared for the active step of the run's bound plan is
   accepted. On success the attempt and decision are appended and the run moves
   to its next step or stop state. Any invalid transition returns
   `{:error, reason}` and leaves the run unchanged.
@@ -21,7 +21,7 @@ defmodule Ningyoshi.Transition do
          {:ok, attempt_id} <- fetch_attempt_id(event),
          {:ok, actor} <- fetch_actor(event) do
       cond do
-        run.workflow_revision != plan.revision ->
+        run.plan != plan ->
           {:error, {:plan_mismatch, run.workflow_revision, plan.revision}}
 
         match?({:stopped, _}, run.state) ->
@@ -31,19 +31,10 @@ defmodule Ningyoshi.Transition do
         true ->
           {:active, active_step} = run.state
 
-          cond do
-            step != active_step ->
-              {:error, {:inactive_step, active_step, step}}
-
-            true ->
-              apply_declared_outcome(
-                run,
-                plan,
-                active_step,
-                outcome,
-                attempt_id,
-                actor
-              )
+          if step != active_step do
+            {:error, {:inactive_step, active_step, step}}
+          else
+            apply_declared_outcome(run, plan, active_step, outcome, attempt_id, actor)
           end
       end
     end
@@ -52,18 +43,21 @@ defmodule Ningyoshi.Transition do
   def apply(%Run{}, %Plan{}, _event), do: {:error, {:invalid_event, :not_a_map}}
 
   defp apply_declared_outcome(run, plan, step_name, outcome, attempt_id, actor) do
-    step = Map.fetch!(plan.workflow.steps, step_name)
+    with {:ok, step} <- Map.fetch(plan.workflow.steps, step_name),
+         outcomes when is_map(outcomes) <- Map.get(step, :outcomes) do
+      case Map.fetch(outcomes, outcome) do
+        :error ->
+          {:error, {:undeclared_outcome, step_name, outcome}}
 
-    case Map.fetch(step.outcomes, outcome) do
-      :error ->
-        {:error, {:undeclared_outcome, step_name, outcome}}
-
-      {:ok, target} ->
-        if Enum.any?(run.attempts, &(&1.id == attempt_id)) do
-          {:error, {:duplicate_attempt, attempt_id}}
-        else
-          {:ok, commit(run, plan, step_name, outcome, target, attempt_id, actor)}
-        end
+        {:ok, target} ->
+          if Enum.any?(run.attempts, &(&1.id == attempt_id)) do
+            {:error, {:duplicate_attempt, attempt_id}}
+          else
+            {:ok, commit(run, plan, step_name, outcome, target, attempt_id, actor)}
+          end
+      end
+    else
+      _other -> {:error, {:unknown_step, step_name}}
     end
   end
 

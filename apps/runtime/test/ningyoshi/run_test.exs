@@ -31,10 +31,12 @@ defmodule Ningyoshi.RunTest do
   end
 
   test "creates a run with zero bindings and no project or repository" do
+    resolved_plan = plan()
     task = attrs().task
 
     assert {:ok,
             %Run{
+              plan: ^resolved_plan,
               installation_id: "local-installation",
               id: "run-1",
               principal: %{id: "maintainer", kind: :human},
@@ -45,9 +47,17 @@ defmodule Ningyoshi.RunTest do
               decisions: [],
               attempts: [],
               state: {:active, :implement}
-            } = run} = Run.new(plan(), attrs())
+            } = run} = Run.new(resolved_plan, attrs())
 
     assert {run.installation_id, run.id} == {"local-installation", "run-1"}
+  end
+
+  test "rejects a plan whose workflow struct is invalid" do
+    valid_plan = plan()
+    invalid_plan = %{valid_plan | workflow: %{valid_plan.workflow | start_step: :missing}}
+
+    assert {:error, errors} = Run.new(invalid_plan, attrs())
+    assert {:unknown_start_step, :missing} in errors
   end
 
   test "supports one binding" do

@@ -186,6 +186,29 @@ defmodule Ningyoshi.WorkflowTest do
     assert {:invalid_field, :inputs} in errors
   end
 
+  test "revalidates workflow structs passed directly" do
+    workflow = Fixture.workflow()
+    assert {:ok, ^workflow} = Workflow.validate(workflow)
+
+    invalid = %{workflow | start_step: :missing}
+    assert {:error, errors} = Workflow.validate(invalid)
+    assert {:unknown_start_step, :missing} in errors
+
+    invalid_target = %{
+      workflow
+      | steps: %{
+          workflow.steps
+          | implement: %{
+              workflow.steps.implement
+              | outcomes: %{implemented: :missing, blocked: :pause}
+            }
+        }
+    }
+
+    assert {:error, errors} = Workflow.validate(invalid_target)
+    assert {:unknown_transition_target, :implement, :implemented, :missing} in errors
+  end
+
   test "validates the feature fixture workflow" do
     data = Fixture.feature()
     assert {:ok, workflow} = Workflow.validate(data)

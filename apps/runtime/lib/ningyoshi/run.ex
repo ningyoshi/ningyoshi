@@ -2,11 +2,12 @@ defmodule Ningyoshi.Run do
   @moduledoc """
   A workflow run and its recorded domain state.
 
-  Identity is the `{installation_id, id}` pair. A run records the initiating
-  principal, a frozen task snapshot, the resolved workflow revision and
-  inputs, zero or more resource bindings, ordered decisions and attempts, and
-  its current `{:active, step} | {:stopped, stop_state}` state. No project or
-  repository is mandatory.
+  Identity is the `{installation_id, id}` pair. A run is bound to its resolved
+  plan and records the initiating principal, a frozen task snapshot, the
+  resolved workflow revision and inputs, zero or more resource bindings,
+  ordered decisions and attempts, and its current
+  `{:active, step} | {:stopped, stop_state}` state. No project or repository
+  is mandatory.
   """
 
   alias Ningyoshi.Plan
@@ -15,6 +16,7 @@ defmodule Ningyoshi.Run do
   alias Ningyoshi.Run.Decision
 
   @enforce_keys [
+    :plan,
     :installation_id,
     :id,
     :principal,
@@ -27,6 +29,7 @@ defmodule Ningyoshi.Run do
     :state
   ]
   defstruct [
+    :plan,
     :installation_id,
     :id,
     :principal,
@@ -41,6 +44,7 @@ defmodule Ningyoshi.Run do
 
   @type state :: {:active, atom()} | {:stopped, atom()}
   @type t :: %__MODULE__{
+          plan: Plan.t(),
           installation_id: String.t(),
           id: String.t(),
           principal: map(),
@@ -55,28 +59,35 @@ defmodule Ningyoshi.Run do
 
   @spec new(Plan.t(), map()) :: {:ok, t()} | {:error, [term()]}
   def new(%Plan{} = plan, attrs) when is_map(attrs) do
-    {installation_id, errors} = validate_string_attr(attrs, :installation_id, [])
-    {id, errors} = validate_string_attr(attrs, :id, errors)
-    {principal, errors} = validate_principal(Map.get(attrs, :principal), errors)
-    {task, errors} = validate_task(Map.get(attrs, :task), errors)
-    {bindings, errors} = validate_bindings(attrs, errors)
+    case Plan.validate(plan) do
+      {:ok, plan} ->
+        {installation_id, errors} = validate_string_attr(attrs, :installation_id, [])
+        {id, errors} = validate_string_attr(attrs, :id, errors)
+        {principal, errors} = validate_principal(Map.get(attrs, :principal), errors)
+        {task, errors} = validate_task(Map.get(attrs, :task), errors)
+        {bindings, errors} = validate_bindings(attrs, errors)
 
-    if errors == [] do
-      {:ok,
-       %__MODULE__{
-         installation_id: installation_id,
-         id: id,
-         principal: principal,
-         task: task,
-         workflow_revision: plan.revision,
-         inputs: plan.inputs,
-         bindings: bindings,
-         decisions: [],
-         attempts: [],
-         state: {:active, plan.workflow.start_step}
-       }}
-    else
-      {:error, Enum.reverse(errors)}
+        if errors == [] do
+          {:ok,
+           %__MODULE__{
+             plan: plan,
+             installation_id: installation_id,
+             id: id,
+             principal: principal,
+             task: task,
+             workflow_revision: plan.revision,
+             inputs: plan.inputs,
+             bindings: bindings,
+             decisions: [],
+             attempts: [],
+             state: {:active, plan.workflow.start_step}
+           }}
+        else
+          {:error, Enum.reverse(errors)}
+        end
+
+      {:error, errors} ->
+        {:error, errors}
     end
   end
 
