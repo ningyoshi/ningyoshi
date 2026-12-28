@@ -17,7 +17,7 @@ results across the process boundary.
 
 | Boundary | Responsibility and dependencies |
 | --- | --- |
-| Task intake | A local caller submits a task directly. Event and tracker plugins translate external data into a versioned task snapshot with source identity, source revision or captured payload, and proposed workflow and resources. Intake validates the snapshot, deduplicates source events where a stable event ID exists, and authorizes creation before recording the run. |
+| Task intake | A local caller submits a task directly. Event and tracker plugins translate external data into a versioned task snapshot with source identity, source revision or captured payload, and proposed workflow and resources. Intake validates the snapshot and authorizes run creation. For event intake it uses the authenticated source registration and deduplicates stable event IDs within that source. |
 | Workflow execution | A validator resolves the definition, named steps, transitions, requirements, and allowed overrides into an immutable execution plan. The runner applies transitions to recorded outcomes. It requests dispatch from the scheduler and persists decisions through runtime-owned storage interfaces. Transition rules operate on domain values and have no dependency on plugins, transport, or storage. |
 | Scheduling and policy | The scheduler checks dependencies, permissions, workspace availability, and capacity before issuing a bounded attempt lease. It resolves a compatible executor through the plugin registry and gateway. The coordinator remains the authority for transitions, timeouts, retries, and human decisions. |
 | Agent sessions | The gateway passes the selected executor a scoped task, workspace handles, and handoff references. An attempt can record an opaque, executor-scoped session handle for optional resume. A fresh session starts from authorized artifacts and decisions. The executor owns the session, its agent loop, inference, tool calling, and model-specific context. |
@@ -66,10 +66,11 @@ reconciliation.
 A **run relation** records lineage or another informational link. A
 **dependency** names a prerequisite run and the outcome or artifact the
 dependent run requires. Reject cycles when registering blocking edges.
-Schedule the dependent step after the prerequisite reaches the required
-outcome and the dependent principal is separately allowed to consume its
-artifact. A terminal prerequisite that cannot satisfy the dependency
-produces a recorded blocked outcome for operator action. Each run keeps
+Schedule the dependent step when the recorded outcome or artifact satisfies
+the dependency and the dependent principal has permission to observe that
+outcome or read that artifact, respectively. A terminal prerequisite that
+cannot satisfy the dependency, or a required result the principal cannot
+access, produces a recorded blocked outcome for operator action. Each run keeps
 its own task, state, and permissions.
 
 Record workflow and task revisions, attempt ID, selected plugin and
@@ -116,15 +117,27 @@ reference and receive read access to the relevant base and candidate.
    attempt dependent on its original release or an explicit compatible
    replacement. Apply per-plugin limits and restart backoff. Run local
    plugins with scrubbed environment and access limited to assigned
-   workspaces, credentials, and network destinations. Restrict a remote
-   plugin to authenticated, attempt-scoped operations and needed artifacts.
+   workspaces, credentials, and network destinations. Authenticate remote
+   plugins. Scope executor and resource operations and artifact access to
+   the attempt they serve. Event sources use a separate ingress grant.
    Process separation alone provides fault isolation. Filesystem, network,
    and credential isolation require enforcement by the host or deployment.
    If a deployment cannot enforce the requested boundary, restrict it to
    explicitly trusted plugins or refuse dispatch where policy requires it.
 
-An event-source plugin publishes normalized inputs. A resource plugin
-performs operations against its service using the relevant binding. A
+An event-source plugin publishes normalized inputs before a run exists.
+For both local and remote sources, the operator binds the approved plugin
+identity to a source registration with allowed event types, workflows, and
+resource scope. Intake authenticates the plugin, matches the event against
+that registration, and resolves the initiating principal from installation
+policy. It checks the resulting principal's permission to start the
+workflow and request its resource bindings before creating a run. Plugin
+payload fields cannot select a principal or expand the registration's
+scope. For example, the first message from an approved remote source can
+start an allowed message-handling workflow without any attempt lease.
+
+A resource plugin performs operations against its service using the relevant
+binding. A
 model-provider plugin exposes inference capabilities and model metadata.
 An executor performs a workflow step. A complete coding harness can
 edit a workspace, run checks, and return a patch and evidence. An inference
@@ -150,10 +163,14 @@ pending decisions, and authorized evidence and source revisions. An
 attached client can inspect or control a server-owned run under its own
 grants. A local machine can execute steps for that run after separately
 opting in as a worker. For a transfer between local and hosted stores,
-quiesce at a recorded boundary, persist relinquishment of the source's
-execution authority, then import idempotently at the destination with a
-new ownership generation and fresh grants. An uncertain transfer leaves
-the source paused until reconciled. A session handle may resume only
+quiesce at a recorded boundary and preserve the run's identity as the
+origin installation ID and its local run ID. Persist relinquishment of the
+source's execution authority for that run and ownership generation, naming
+one authorized destination. The named destination verifies the transfer
+record, imports idempotently for that run and generation, and takes
+ownership in the next generation with fresh grants. Other destinations
+reject the transfer. An uncertain transfer leaves the source paused until
+reconciled. A session handle may resume only
 through a compatible executor able to access it. The portable handoff
 provides the inputs for a new session.
 
