@@ -38,9 +38,9 @@ Fetch dependencies:
 mix deps.get
 ```
 
-The runtime currently has no dependencies, so this validates the project
-configuration without fetching packages. When dependencies are introduced,
-commit the generated `mix.lock`.
+The runtime has one test-only dependency, ExCoveralls, which powers the
+coverage export described below. Its transitive dependencies are locked in
+`mix.lock`; commit changes to that file when dependencies change.
 
 ## Running the application
 
@@ -104,28 +104,90 @@ treat warnings from loading test files as errors as well.
 
 ## Coverage
 
-Generate a coverage report:
+Generate the machine-readable coverage report and the HTML report:
 
 ```sh
-mix test --cover
+mix coveralls.json --subdir apps/runtime/
+mix test.coverage
 ```
 
-The report is written to `apps/runtime/cover/`, with one HTML file per
-measured module, and a percentage summary is printed for each module and for
-the project. The project configures a coverage summary threshold of `0`, so
-coverage percentages do not fail the build during bootstrap; test failures
-still return a non-zero exit status.
+`mix coveralls.json` runs ExUnit once with ExCoveralls 0.18.5. It writes
+`cover/runtime.json` (the Codecov report) and `cover/runtime.coverdata`. The
+`--subdir apps/runtime/` option prefixes the paths in the JSON report so they
+resolve from the repository root. `mix test.coverage` builds the HTML report
+in `cover/` from the exported `.coverdata` without running the tests again.
 
-Mix's built-in coverage uses Erlang's `:cover` to measure executable line
-coverage. It reports line coverage only, not branch, condition, or expression
-coverage, and it does not prove that behavior is asserted. Modules with no
-executable lines can still appear in the summary.
+The project configures a summary threshold of `0`, and ExCoveralls' default
+`minimum_coverage` is `0`, so coverage percentages do not fail local runs or CI
+during bootstrap; test failures still return a non-zero exit status. The
+repository's `codecov.yml` marks the Codecov project and patch status checks as
+informational, so they do not gate merges.
+
+### What the coverage measures
+
+ExCoveralls wraps Erlang's `:cover` and reports executable line coverage only.
+The pinned Elixir 1.20.5/OTP 28.5 toolchain does not provide branch, condition,
+expression, or partial-line coverage, and the available exporters do not
+invent it:
+
+- `:cover` records a hit count per executable line, with no branch data.
+- ExCoveralls JSON contains integer or `null` line counts only; its Cobertura
+  output reports `branch="False"` with zero branches, and its LCOV output has
+  no `BRDA` records.
+- A line hit count is not evidence that all branches or operands ran. A
+  one-line decision with only one branch exercised is reported as covered, and
+  a short-circuit expression is reported as covered even when the right operand
+  never executes. Coverage is execution evidence, not proof of assertions.
+
+Do not relabel line coverage as branch coverage or expect Codecov to show
+partial line coverage from this report. Codecov displays partial lines only
+when a report contains genuine branch/partial data.
 
 No numerical coverage threshold is enforced during bootstrap. Provisional
 future targets are 80% overall line coverage, 90% for new and modified code,
 and comprehensive behavioral coverage for critical domain logic. These
 targets must not encourage trivial tests or redundant integration tests.
 
+### CI and Codecov
+
 CI runs the same formatting, compilation, and test-with-coverage checks in
-`apps/runtime/` and publishes `apps/runtime/cover/` as the
-`runtime-coverage` artifact.
+`apps/runtime/`. The coverage step runs
+`mix coveralls.json --subdir apps/runtime/ --warnings-as-errors`, builds the
+HTML report with `mix test.coverage`, publishes `apps/runtime/cover/` (JSON,
+`.coverdata`, and HTML) as the `runtime-coverage` artifact, and uploads
+`apps/runtime/cover/runtime.json` to Codecov with
+`codecov/codecov-action@v7.2.0` for pull requests and pushes to `main`.
+
+The upload uses GitHub OIDC (`use_oidc: true`), with job permissions limited to
+`contents: read` and `id-token: write`; no long-lived `CODECOV_TOKEN` secret is
+used for same-repository runs. Fork pull requests do not receive OIDC tokens or
+repository secrets; the action detects forks and performs the supported
+tokenless upload for public repositories using the prefixed fork branch,
+without running untrusted fork code with privileged credentials. The upload
+step sets `fail_ci_if_error: true`, so a missing or failed upload fails the CI
+job instead of being reported as successful.
+
+### Codecov onboarding and verification
+
+Coverage uploads use GitHub OIDC and require no `CODECOV_TOKEN` secret. A
+maintainer with repository admin access should install and authorize the
+Codecov GitHub App for `ningyoshi/ningyoshi` at
+<https://github.com/apps/codecov/installations/new> so Codecov can post project
+and patch status checks and pull request comments on GitHub. Confirm the
+repository is active at
+[`codecov.io/gh/ningyoshi/ningyoshi`](https://app.codecov.io/gh/ningyoshi/ningyoshi);
+an accepted OIDC upload updates it. Without the GitHub App, uploads and
+Codecov's web/API reports are still available, but GitHub pull requests show no
+Codecov checks or comments. A failed or missing upload fails the CI job
+because the step sets `fail_ci_if_error: true`.
+
+After onboarding, verify the integration by checking that:
+
+1. The CI workflow's Codecov step succeeds for the exact commit SHA and the
+   Codecov report is associated with that commit.
+2. Codecov shows the runtime files with paths relative to the repository root
+   (`apps/runtime/lib/...`), along with project coverage and, for changes that
+   touch runtime source lines, patch coverage.
+3. Project and patch status checks or PR comments appear once the GitHub App
+   is installed. The line-only limitation means partial lines are not expected
+   to appear.
