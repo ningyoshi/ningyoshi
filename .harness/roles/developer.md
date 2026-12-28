@@ -36,7 +36,8 @@ Implement the task within the agreed scope and produce evidence.
 
 A handoff identifying the exact candidate revision, changes, the
 behavior-to-test map for new or changed logic, test and detection results,
-unresolved risks, and the next step.
+unresolved risks, and the next step. Keep it concise and update the
+existing step comment on later pushes.
 
 Return `implemented` if the change is ready for the next workflow step.
 Return `blocked` if progress requires a decision or missing prerequisite.

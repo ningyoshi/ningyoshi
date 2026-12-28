@@ -39,7 +39,9 @@ repository instructions.
 ## Output
 
 A review using the [review template](../templates/review.md) tied to the
-exact candidate revision.
+exact candidate revision. Report only actionable findings; update the
+existing review comment for a corrected revision instead of posting a new
+one.
 
 Return `accepted` when the acceptance criteria are satisfied and no
 blocking findings remain. Return `changes_requested` with actionable

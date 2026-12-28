@@ -96,5 +96,9 @@ workflow selection, task records, and review handoffs.
 
 Update the GitHub issue or linked PR with the revision under review, what
 changed, the evidence, unresolved findings, and the next action. Identify
-who should take that action. A fresh session should be able to continue
+who should take that action. Keep the update concise: record only
+actionable findings, non-obvious decisions, verification results, and
+unresolved risks. Do not duplicate the diff, acceptance criteria, or CI
+results; link to them. Edit the step's existing comment on later pushes
+instead of posting a new one. A fresh session should be able to continue
 from the issue, PR, and repository without access to the original conversation.

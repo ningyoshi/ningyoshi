@@ -30,4 +30,7 @@ selected role in the first execution comment.
 ## Next step
 
 <!-- Record execution, handoffs, blockers, and review evidence in issue
-comments or linked pull requests. Use the GitHub issue number as the task ID. -->
+comments or linked pull requests. Update the existing per-step comment
+instead of posting on every push; include only actionable findings,
+non-obvious decisions, verification results, and unresolved risks. Use the
+GitHub issue number as the task ID. -->
