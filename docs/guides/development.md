@@ -207,30 +207,3 @@ through to Codecov's public-repository tokenless fork upload and sets the
 branch to the PR head label (`owner:branch`). This behavior is verified from
 the pinned action's `action.yml`; it cannot be exercised from a same-repository
 branch.
-
-### Codecov onboarding and verification
-
-If the app is not yet installed and authorized, a maintainer with repository
-admin access must install and authorize the
-[Codecov GitHub App](https://github.com/apps/codecov/installations/new) for
-`ningyoshi/ningyoshi` and ensure the repository is active on
-[Codecov](https://app.codecov.io/gh/ningyoshi/ningyoshi). Codecov posts
-GitHub status checks and pull request comments only when the app is installed
-and authorized; Codecov reports and the API endpoints below are useful
-independently of those GitHub checks.
-
-To verify an upload for an exact revision, use the PR head commit SHA:
-
-```sh
-sha=$(git rev-parse HEAD)
-curl -s "https://api.codecov.io/api/v2/github/ningyoshi/repos/ningyoshi/commits/$sha/"
-curl -s "https://api.codecov.io/api/v2/github/ningyoshi/repos/ningyoshi/commits/$sha/uploads/"
-curl -s "https://api.codecov.io/api/v2/github/ningyoshi/repos/ningyoshi/pulls/<pr>/"
-```
-
-Confirm that the commit report is complete, the upload's `build_url` matches
-the CI run URL, and file paths start with `apps/runtime/lib/`. Project
-coverage appears in the commit and PR reports. Patch coverage applies only to
-changes touching measured runtime source lines; a configuration-only or
-documentation-only PR has no applicable patch lines. The first upload from
-`main` after merge creates the baseline for later PR comparisons.
