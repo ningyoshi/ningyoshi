@@ -25,8 +25,9 @@ Implement the task within the agreed scope and produce evidence.
   mutation-testing framework or artificially fail assertions.
 - Do not game coverage. Do not change formatting, control flow,
   exclusions, test selection, thresholds, coverage configuration, or
-  assertions to obtain a coverage increase. Seek maintainer approval when
-  a change would alter measurement scope, and record its rationale.
+  assertions to obtain a coverage increase or a passing check. Seek
+  maintainer approval when a change would alter measurement scope, and
+  record its rationale.
 - Review your own diff. Keep unrelated refactoring out of the change.
 - Record the actual commands and outcomes, including failures.
 - Commit to the task branch. Do not push to main or merge the PR.

@@ -71,9 +71,9 @@ workflow selection, task records, and review handoffs.
 
 - Never change formatting, control flow, exclusions, test selection,
   thresholds, or coverage configuration merely to improve a coverage
-  report. Do not weaken or remove assertions, hide failures, or add tests
-  that only execute code. Coverage is a diagnostic signal, not a target or
-  proof of behavior.
+  report or obtain a passing check. Do not weaken or remove assertions,
+  hide failures, or add tests that only execute code. Coverage is a
+  diagnostic signal, not a target or proof of behavior.
 - A coverage increase alone is not a reason for a change. Legitimate
   refactors, exclusions, or policy changes need a stated rationale and
   independent verification. Changes that alter measurement scope also
