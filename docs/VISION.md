@@ -91,21 +91,23 @@ cannot be established, pause and expose the uncertainty to the operator.
 
 ## How we will build it
 
-During bootstrap, the repository holds the specifications, task records,
-roles, and workflow definitions. A maintainer coordinates existing coding
-agents and records the outcome of each step. We will use these runs to
-decide which parts to automate first.
+During bootstrap, the repository holds the specifications, roles, and
+workflow definitions. GitHub Issues track development work items, and
+issues and pull requests hold step outcomes and handoffs. A maintainer
+coordinates existing coding agents. We will use these runs to decide
+which parts to automate first.
 
 As Ningyōshi takes over coordination, specifications and architecture
-decisions stay in version control. Teams can manage tasks in an external
-tracker such as GitHub or GitLab. Local files remain a supported task source.
-Each run records the task revision or snapshot it actually used.
+decisions stay in version control. The product can accept tasks from
+external trackers such as GitHub or GitLab or from local sources. The
+bootstrap's use of GitHub does not constrain the product. Each run records
+the task revision or snapshot it actually used.
 
 ## First milestone
 
 One agent makes a small change to Ningyōshi. A second agent starts with
-a fresh session and reviews the change using only the repository and the
-handoff record. The maintainer can reproduce the result.
+a fresh session and reviews the change using only the repository, the
+issue, and the linked handoff record. The maintainer can reproduce the result.
 
 The exercise succeeds when the reviewer can independently identify the
 acceptance criteria, locate the exact diff, rerun the checks, and record
