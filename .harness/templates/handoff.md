@@ -1,8 +1,7 @@
 # Step handoff
 
 - Task issue / URL:
-- Workflow and step:
-- Role:
+- Workflow, step, and role:
 - Executor / model (if known):
 - Outcome:
 - Base revision:
@@ -10,22 +9,21 @@
 
 ## Changes or decisions
 
+Non-obvious decisions and their reasons. Link to the diff for everything
+else.
+
 ## Verification
 
-Record the acceptance criterion, command or inspection, result, and
-evidence location. Explicitly identify checks that failed or were skipped.
-Record any check that important tests detect relevant incorrect behavior,
-or why such a check was impractical, and confirm perturbed candidate code
-was restored unchanged.
+Commands and results for the current revision, including failed or skipped
+checks and why. Link to CI where it covers the check. Record detection
+evidence for important tests or why that check was impractical, and
+confirm perturbed candidate code was restored unchanged.
 
 ### Behavior-to-test map
 
-For new or changed logic, map each acceptance criterion or behavioral
-contract to the test or check that verifies it and state what the assertion
-observes (outcome, state change, or side effect). A compact table or list
-is enough; record omitted applicable behavior and its risk-based
-justification. Write `Not applicable` and the reason when the change has no
-behavioral logic.
+One line per changed behavior or criterion with the test or check that
+verifies it and the observed outcome, state change, or side effect. Write
+`Not applicable` and the reason when the change has no behavioral logic.
 
 | Behavior / criterion | Test or check | Observed assertion or evidence |
 | --- | --- | --- |

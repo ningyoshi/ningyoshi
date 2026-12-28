@@ -55,6 +55,8 @@ as separate task files.
 
 An open issue represents pending or ongoing work. Record workflow progress,
 blockers, assignments, and handoffs in issue comments or the linked PR.
+Keep one handoff comment per step and edit it as the revision changes;
+do not post a new summary on every push.
 Use GitHub's issue state for completion or supersession. Close an issue as
 completed only after maintainer acceptance; close superseded work as not
 planned and link its replacement. A blocked issue remains open. Link PRs
@@ -84,6 +86,12 @@ to the workflow's independence requirements.
 Use the [handoff template](templates/handoff.md) to record each step.
 Keep records in issue comments or the associated pull request, and link to
 them from the issue. Record the selected executor and model if known.
+
+Keep handoffs and reviews concise. Record only actionable findings,
+non-obvious decisions, verification results for the current revision, and
+unresolved risks. Do not restate the diff, acceptance criteria, repository
+instructions, or results already visible in the repository or CI; link to
+them instead. Update the step's existing comment when a revision changes.
 
 Give independent reviewers the task, relevant specifications, exact
 revision, and evidence. Keep implementation chat history out of the

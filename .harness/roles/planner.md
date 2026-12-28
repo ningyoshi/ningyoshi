@@ -28,7 +28,8 @@ Turn the task's objective into a reviewable implementation plan.
 A plan with affected paths, ordered implementation steps, checks mapped
 to acceptance criteria, a compact behavior-to-test map for new or changed
 logic (see the [handoff template](../templates/handoff.md)), and unresolved
-questions.
+questions. Keep it concise and link to existing repository context rather
+than repeating it.
 
 Return `planned` when the task can proceed. Return `blocked` with the
 specific question or missing prerequisite otherwise.
