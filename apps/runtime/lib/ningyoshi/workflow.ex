@@ -65,7 +65,7 @@ defmodule Ningyoshi.Workflow do
   def validate(%__MODULE__{} = workflow) do
     case validate(workflow_to_definition(workflow)) do
       {:ok, validated} ->
-        if validated == workflow do
+        if validated === workflow do
           {:ok, validated}
         else
           {:error, [{:invalid_field, :workflow}]}

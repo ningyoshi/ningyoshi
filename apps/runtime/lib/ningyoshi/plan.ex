@@ -74,8 +74,8 @@ defmodule Ningyoshi.Plan do
       {:ok, workflow} ->
         errors =
           []
-          |> add_error(workflow != plan.workflow, {:invalid_field, :workflow})
-          |> add_error(plan.revision != workflow.revision, {:invalid_field, :revision})
+          |> add_error(workflow !== plan.workflow, {:invalid_field, :workflow})
+          |> add_error(plan.revision !== workflow.revision, {:invalid_field, :revision})
           |> validate_provenance_shape(plan.provenance)
 
         errors =

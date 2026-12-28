@@ -41,8 +41,6 @@ defmodule Ningyoshi.RunTest do
               id: "run-1",
               principal: %{id: "maintainer", kind: :human},
               task: ^task,
-              workflow_revision: "feature@1",
-              inputs: %{},
               bindings: [],
               decisions: [],
               attempts: [],
@@ -162,7 +160,7 @@ defmodule Ningyoshi.RunTest do
     assert {:invalid_field, :task} in errors
   end
 
-  test "copies the resolved workflow revision and inputs from the plan" do
+  test "keeps the resolved workflow revision and inputs only in the bound plan" do
     definition = %{
       Ningyoshi.Workflow.Fixture.feature()
       | name: "with-inputs",
@@ -173,7 +171,10 @@ defmodule Ningyoshi.RunTest do
 
     assert {:ok, plan} = Plan.resolve(definition, overrides: %{inputs: %{title: "Run"}})
 
-    assert {:ok, %Run{workflow_revision: "with-inputs@4", inputs: %{title: "Run"}}} =
-             Run.new(plan, attrs())
+    assert {:ok, %Run{plan: ^plan} = run} = Run.new(plan, attrs())
+    assert run.plan.revision == "with-inputs@4"
+    assert run.plan.inputs == %{title: "Run"}
+    refute Map.has_key?(run, :workflow_revision)
+    refute Map.has_key?(run, :inputs)
   end
 end

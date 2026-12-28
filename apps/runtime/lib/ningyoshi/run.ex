@@ -2,10 +2,11 @@ defmodule Ningyoshi.Run do
   @moduledoc """
   A workflow run and its recorded domain state.
 
-  Identity is the `{installation_id, id}` pair. A run is bound to its resolved
-  plan and records the initiating principal, a frozen task snapshot, the
-  resolved workflow revision and inputs, zero or more resource bindings,
-  ordered decisions and attempts, and its current
+  Identity is the `{installation_id, id}` pair. A run is bound to the resolved
+  plan it was created with; that plan carries the pinned workflow revision and
+  the resolved inputs, so the run stores no second copy of either. A run also
+  records the initiating principal, a frozen task snapshot, zero or more
+  resource bindings, ordered decisions and attempts, and its current
   `{:active, step} | {:stopped, stop_state}` state. No project or repository
   is mandatory.
   """
@@ -21,8 +22,6 @@ defmodule Ningyoshi.Run do
     :id,
     :principal,
     :task,
-    :workflow_revision,
-    :inputs,
     :bindings,
     :decisions,
     :attempts,
@@ -34,8 +33,6 @@ defmodule Ningyoshi.Run do
     :id,
     :principal,
     :task,
-    :workflow_revision,
-    :inputs,
     :bindings,
     :decisions,
     :attempts,
@@ -49,8 +46,6 @@ defmodule Ningyoshi.Run do
           id: String.t(),
           principal: map(),
           task: map(),
-          workflow_revision: String.t(),
-          inputs: map(),
           bindings: [ResourceBinding.t()],
           decisions: [Decision.t()],
           attempts: [Attempt.t()],
@@ -75,8 +70,6 @@ defmodule Ningyoshi.Run do
              id: id,
              principal: principal,
              task: task,
-             workflow_revision: plan.revision,
-             inputs: plan.inputs,
              bindings: bindings,
              decisions: [],
              attempts: [],

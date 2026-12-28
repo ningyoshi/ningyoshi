@@ -14,16 +14,14 @@ defmodule Ningyoshi.Transition do
   alias Ningyoshi.Run.Attempt
   alias Ningyoshi.Run.Decision
 
-  @spec apply(Run.t(), Plan.t(), term()) :: {:ok, Run.t()} | {:error, term()}
-  def apply(%Run{} = run, %Plan{} = plan, event) when is_map(event) do
-    with {:ok, step} <- fetch_step(event),
+  @spec apply(Run.t(), term()) :: {:ok, Run.t()} | {:error, term()}
+  def apply(%Run{} = run, event) when is_map(event) do
+    with {:ok, plan} <- validate_plan(run.plan),
+         {:ok, step} <- fetch_step(event),
          {:ok, outcome} <- fetch_outcome(event),
          {:ok, attempt_id} <- fetch_attempt_id(event),
          {:ok, actor} <- fetch_actor(event) do
       cond do
-        run.plan != plan ->
-          {:error, {:plan_mismatch, run.workflow_revision, plan.revision}}
-
         match?({:stopped, _}, run.state) ->
           {:stopped, stop_state} = run.state
           {:error, {:run_stopped, stop_state}}
@@ -40,7 +38,16 @@ defmodule Ningyoshi.Transition do
     end
   end
 
-  def apply(%Run{}, %Plan{}, _event), do: {:error, {:invalid_event, :not_a_map}}
+  def apply(%Run{}, _event), do: {:error, {:invalid_event, :not_a_map}}
+
+  defp validate_plan(%Plan{} = plan) do
+    case Plan.validate(plan) do
+      {:ok, plan} -> {:ok, plan}
+      {:error, errors} -> {:error, {:invalid_plan, errors}}
+    end
+  end
+
+  defp validate_plan(_other), do: {:error, {:invalid_plan, {:invalid_field, :plan}}}
 
   defp apply_declared_outcome(run, plan, step_name, outcome, attempt_id, actor) do
     with {:ok, step} <- Map.fetch(plan.workflow.steps, step_name),

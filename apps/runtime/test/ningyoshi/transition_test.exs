@@ -29,8 +29,8 @@ defmodule Ningyoshi.TransitionTest do
     %{step: step, outcome: outcome, attempt_id: attempt_id, actor: actor}
   end
 
-  defp apply!(run, plan, event) do
-    assert {:ok, updated} = Transition.apply(run, plan, event)
+  defp apply!(run, event) do
+    assert {:ok, updated} = Transition.apply(run, event)
     updated
   end
 
@@ -39,7 +39,7 @@ defmodule Ningyoshi.TransitionTest do
     run = run(plan)
     assert run.state == {:active, :implement}
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
 
     assert run.state == {:active, :review}
 
@@ -57,20 +57,12 @@ defmodule Ningyoshi.TransitionTest do
            ]
 
     run =
-      apply!(
-        run,
-        plan,
-        event(:review, :accepted, "attempt-2", %{id: "reviewer", kind: :executor})
-      )
+      apply!(run, event(:review, :accepted, "attempt-2", %{id: "reviewer", kind: :executor}))
 
     assert run.state == {:active, :acceptance}
 
     run =
-      apply!(
-        run,
-        plan,
-        event(:acceptance, :accepted, "attempt-3", %{id: "maintainer", kind: :human})
-      )
+      apply!(run, event(:acceptance, :accepted, "attempt-3", %{id: "maintainer", kind: :human}))
 
     assert run.state == {:stopped, :complete}
 
@@ -91,24 +83,24 @@ defmodule Ningyoshi.TransitionTest do
     plan = plan()
     run = run(plan)
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
-    run = apply!(run, plan, event(:review, :changes_requested, "attempt-2"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:review, :changes_requested, "attempt-2"))
 
     assert run.state == {:active, :implement}
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-3"))
-    run = apply!(run, plan, event(:review, :accepted, "attempt-4"))
+    run = apply!(run, event(:implement, :implemented, "attempt-3"))
+    run = apply!(run, event(:review, :accepted, "attempt-4"))
 
     assert run.state == {:active, :acceptance}
 
-    run = apply!(run, plan, event(:acceptance, :changes_requested, "attempt-5"))
+    run = apply!(run, event(:acceptance, :changes_requested, "attempt-5"))
     assert run.state == {:active, :implement}
     assert length(run.decisions) == 5
     assert length(run.attempts) == 5
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-6"))
-    run = apply!(run, plan, event(:review, :accepted, "attempt-7"))
-    run = apply!(run, plan, event(:acceptance, :accepted, "attempt-8"))
+    run = apply!(run, event(:implement, :implemented, "attempt-6"))
+    run = apply!(run, event(:review, :accepted, "attempt-7"))
+    run = apply!(run, event(:acceptance, :accepted, "attempt-8"))
 
     assert run.state == {:stopped, :complete}
     assert length(run.decisions) == 8
@@ -118,12 +110,12 @@ defmodule Ningyoshi.TransitionTest do
     plan = plan()
     run = run(plan)
 
-    paused = apply!(run, plan, event(:implement, :blocked, "attempt-1"))
+    paused = apply!(run, event(:implement, :blocked, "attempt-1"))
     assert paused.state == {:stopped, :pause}
     assert length(paused.attempts) == 1
 
     assert {:error, {:run_stopped, :pause}} =
-             Transition.apply(paused, plan, event(:implement, :implemented, "attempt-2"))
+             Transition.apply(paused, event(:implement, :implemented, "attempt-2"))
 
     assert paused.state == {:stopped, :pause}
     assert length(paused.decisions) == 1
@@ -133,12 +125,12 @@ defmodule Ningyoshi.TransitionTest do
     plan = plan()
     run = run(plan)
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
-    run = apply!(run, plan, event(:review, :accepted, "attempt-2"))
-    run = apply!(run, plan, event(:acceptance, :accepted, "attempt-3"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:review, :accepted, "attempt-2"))
+    run = apply!(run, event(:acceptance, :accepted, "attempt-3"))
 
     assert {:error, {:run_stopped, :complete}} =
-             Transition.apply(run, plan, event(:implement, :implemented, "attempt-4"))
+             Transition.apply(run, event(:implement, :implemented, "attempt-4"))
   end
 
   test "rejects an undeclared outcome and leaves the run unchanged" do
@@ -146,7 +138,7 @@ defmodule Ningyoshi.TransitionTest do
     run = run(plan)
 
     assert {:error, {:undeclared_outcome, :implement, :accepted}} =
-             Transition.apply(run, plan, event(:implement, :accepted, "attempt-1"))
+             Transition.apply(run, event(:implement, :accepted, "attempt-1"))
 
     assert run.state == {:active, :implement}
     assert run.decisions == []
@@ -158,7 +150,7 @@ defmodule Ningyoshi.TransitionTest do
     run = run(plan)
 
     assert {:error, {:inactive_step, :implement, :review}} =
-             Transition.apply(run, plan, event(:review, :accepted, "attempt-1"))
+             Transition.apply(run, event(:review, :accepted, "attempt-1"))
 
     assert run.state == {:active, :implement}
     assert run.decisions == []
@@ -167,29 +159,17 @@ defmodule Ningyoshi.TransitionTest do
   test "rejects a duplicate attempt ID" do
     plan = plan()
     run = run(plan)
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
 
     assert {:error, {:duplicate_attempt, "attempt-1"}} =
-             Transition.apply(run, plan, event(:review, :accepted, "attempt-1"))
+             Transition.apply(run, event(:review, :accepted, "attempt-1"))
 
     assert run.state == {:active, :review}
     assert length(run.decisions) == 1
     assert length(run.attempts) == 1
   end
 
-  test "rejects a plan pinned to a different workflow revision" do
-    plan = plan()
-    run = run(plan)
-
-    other_plan = plan(Map.put(Fixture.feature(), :revision, "feature@2"))
-
-    assert {:error, {:plan_mismatch, "feature@1", "feature@2"}} =
-             Transition.apply(run, other_plan, event(:implement, :implemented, "attempt-1"))
-
-    assert run.state == {:active, :implement}
-  end
-
-  test "rejects a different resolved plan with the same workflow revision" do
+  test "uses the plan bound to the run, not a later resolved plan with the same revision" do
     plan_a = plan()
     run = run(plan_a)
     assert plan_a.revision == "feature@1"
@@ -203,11 +183,23 @@ defmodule Ningyoshi.TransitionTest do
 
     plan_b = plan(definition_b)
     assert plan_b.revision == plan_a.revision
-    refute plan_b.workflow == plan_a.workflow
+    refute plan_b.workflow === plan_a.workflow
 
-    assert {:error, {:plan_mismatch, "feature@1", "feature@1"}} =
-             Transition.apply(run, plan_b, event(:implement, :implemented, "attempt-1"))
+    updated = apply!(run, event(:implement, :implemented, "attempt-1"))
 
+    assert updated.state == {:active, :review}
+    assert updated.plan === plan_a
+  end
+
+  test "rejects a run whose bound plan fails validation" do
+    plan = plan()
+    run = run(plan)
+    tampered = %{run | plan: %{plan | revision: "feature@2"}}
+
+    assert {:error, {:invalid_plan, errors}} =
+             Transition.apply(tampered, event(:implement, :implemented, "attempt-1"))
+
+    assert {:invalid_field, :revision} in errors
     assert run.state == {:active, :implement}
     assert run.decisions == []
     assert run.attempts == []
@@ -218,25 +210,25 @@ defmodule Ningyoshi.TransitionTest do
     run = run(plan)
 
     assert {:error, {:invalid_event, :not_a_map}} =
-             Transition.apply(run, plan, "not an event")
+             Transition.apply(run, "not an event")
 
     assert {:error, {:invalid_event, :attempt_id}} =
-             Transition.apply(run, plan, %{event(:implement, :implemented) | attempt_id: " "})
+             Transition.apply(run, %{event(:implement, :implemented) | attempt_id: " "})
 
     assert {:error, {:invalid_event, :attempt_id}} =
-             Transition.apply(run, plan, Map.delete(event(:implement, :implemented), :attempt_id))
+             Transition.apply(run, Map.delete(event(:implement, :implemented), :attempt_id))
 
     assert {:error, {:invalid_event, :actor}} =
-             Transition.apply(run, plan, %{
+             Transition.apply(run, %{
                event(:implement, :implemented)
                | actor: %{kind: :human}
              })
 
     assert {:error, {:invalid_event, :step}} =
-             Transition.apply(run, plan, %{event(:implement, :implemented) | step: "implement"})
+             Transition.apply(run, %{event(:implement, :implemented) | step: "implement"})
 
     assert {:error, {:invalid_event, :outcome}} =
-             Transition.apply(run, plan, Map.delete(event(:implement, :implemented), :outcome))
+             Transition.apply(run, Map.delete(event(:implement, :implemented), :outcome))
 
     assert run.decisions == []
     assert run.attempts == []
@@ -263,7 +255,7 @@ defmodule Ningyoshi.TransitionTest do
 
     plan = plan(definition)
     run = run(plan)
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
 
     assert run.state == {:stopped, :complete}
     assert [%Decision{step: :implement, outcome: :implemented}] = run.decisions
@@ -318,17 +310,17 @@ defmodule Ningyoshi.TransitionTest do
     plan = plan(definition)
     run = run(plan)
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-1"))
-    run = apply!(run, plan, event(:review_one, :accepted, "attempt-2"))
-    run = apply!(run, plan, event(:review_two, :changes_requested, "attempt-3"))
+    run = apply!(run, event(:implement, :implemented, "attempt-1"))
+    run = apply!(run, event(:review_one, :accepted, "attempt-2"))
+    run = apply!(run, event(:review_two, :changes_requested, "attempt-3"))
     assert run.state == {:active, :implement}
 
-    run = apply!(run, plan, event(:implement, :implemented, "attempt-4"))
-    run = apply!(run, plan, event(:review_one, :accepted, "attempt-5"))
-    run = apply!(run, plan, event(:review_two, :accepted, "attempt-6"))
+    run = apply!(run, event(:implement, :implemented, "attempt-4"))
+    run = apply!(run, event(:review_one, :accepted, "attempt-5"))
+    run = apply!(run, event(:review_two, :accepted, "attempt-6"))
     assert run.state == {:active, :acceptance}
 
-    run = apply!(run, plan, event(:acceptance, :accepted, "attempt-7"))
+    run = apply!(run, event(:acceptance, :accepted, "attempt-7"))
     assert run.state == {:stopped, :complete}
     assert length(run.decisions) == 7
     assert length(run.attempts) == 7
