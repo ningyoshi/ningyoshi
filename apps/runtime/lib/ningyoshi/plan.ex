@@ -62,7 +62,8 @@ defmodule Ningyoshi.Plan do
   def resolve(_definition, _opts), do: {:error, [{:invalid_field, :options}]}
 
   @doc """
-  Validates a resolved plan, including its workflow struct and revision pinning.
+  Validates a resolved plan, including its workflow struct, revision pinning,
+  resolved values, and provenance against base values and allowed overrides.
   """
   @spec validate(term()) :: {:ok, t()} | {:error, [term()]}
   def validate(%__MODULE__{} = plan) do
@@ -75,13 +76,12 @@ defmodule Ningyoshi.Plan do
           []
           |> add_error(workflow != plan.workflow, {:invalid_field, :workflow})
           |> add_error(plan.revision != workflow.revision, {:invalid_field, :revision})
-          |> add_error(not is_map(plan.inputs), {:invalid_field, :inputs})
-          |> add_error(not is_map(plan.resource_aliases), {:invalid_field, :resource_aliases})
-          |> add_error(
-            not is_map(plan.executor_preferences),
-            {:invalid_field, :executor_preferences}
-          )
-          |> add_error(not is_map(plan.provenance), {:invalid_field, :provenance})
+          |> validate_provenance_shape(plan.provenance)
+
+        errors =
+          Enum.reduce(@categories, errors, fn category, errs ->
+            validate_category(workflow, plan, category, errs)
+          end)
 
         if errors == [] do
           {:ok, plan}
@@ -95,6 +95,125 @@ defmodule Ningyoshi.Plan do
 
   defp add_error(errors, false, _error), do: errors
   defp add_error(errors, true, error), do: [error | errors]
+
+  defp validate_provenance_shape(errors, provenance)
+       when is_map(provenance) and not is_struct(provenance) do
+    errors =
+      Enum.reduce(Map.keys(provenance), errors, fn category, errs ->
+        if category in @categories do
+          errs
+        else
+          [{:invalid_field, {:provenance, category}} | errs]
+        end
+      end)
+
+    Enum.reduce(@categories, errors, fn category, errs ->
+      case Map.fetch(provenance, category) do
+        {:ok, value} when is_map(value) and not is_struct(value) -> errs
+        _other -> [{:invalid_field, {:provenance, category}} | errs]
+      end
+    end)
+  end
+
+  defp validate_provenance_shape(errors, _provenance) do
+    [{:invalid_field, :provenance} | errors]
+  end
+
+  defp validate_category(workflow, plan, category, errors) do
+    resolved = Map.get(plan, category)
+    base = Map.fetch!(workflow, category)
+    allowed = Map.fetch!(workflow.overridable, category)
+
+    if is_map(resolved) and not is_struct(resolved) do
+      case provenance_map(plan.provenance, category) do
+        :error ->
+          errors
+
+        {:ok, provenance} ->
+          errors
+          |> validate_base_keys_present(resolved, base, category)
+          |> validate_resolved_entries(resolved, base, allowed, provenance, category)
+          |> validate_provenance_keys(provenance, resolved, category)
+      end
+    else
+      [{:invalid_field, category} | errors]
+    end
+  end
+
+  defp provenance_map(provenance, category)
+       when is_map(provenance) and not is_struct(provenance) do
+    case Map.fetch(provenance, category) do
+      {:ok, map} when is_map(map) and not is_struct(map) -> {:ok, map}
+      _other -> :error
+    end
+  end
+
+  defp provenance_map(_provenance, _category), do: :error
+
+  defp validate_base_keys_present(errors, resolved, base, category) do
+    Enum.reduce(Map.keys(base), errors, fn key, errs ->
+      if Map.has_key?(resolved, key) do
+        errs
+      else
+        [{:missing_resolved_value, category, key} | errs]
+      end
+    end)
+  end
+
+  defp validate_resolved_entries(errors, resolved, base, allowed, provenance, category) do
+    Enum.reduce(resolved, errors, fn {key, value}, errs ->
+      cond do
+        not Map.has_key?(base, key) and key not in allowed ->
+          [{:unsupported_override, category, key} | errs]
+
+        true ->
+          case Map.fetch(provenance, key) do
+            :error ->
+              [{:invalid_provenance, category, key} | errs]
+
+            {:ok, source} ->
+              validate_provenance_source(errs, category, key, value, source, base, allowed)
+          end
+      end
+    end)
+  end
+
+  defp validate_provenance_source(errors, category, key, value, :base, base, _allowed) do
+    case Map.fetch(base, key) do
+      {:ok, ^value} -> errors
+      _other -> [{:invalid_provenance, category, key} | errors]
+    end
+  end
+
+  defp validate_provenance_source(errors, category, key, _value, :run, _base, allowed) do
+    if key in allowed do
+      errors
+    else
+      [{:invalid_provenance, category, key} | errors]
+    end
+  end
+
+  defp validate_provenance_source(errors, category, key, _value, {:profile, name}, _base, allowed) do
+    if key in allowed and is_binary(name) and String.trim(name) != "" do
+      errors
+    else
+      [{:invalid_provenance, category, key} | errors]
+    end
+  end
+
+  defp validate_provenance_source(errors, category, key, _value, _source, _base, _allowed) do
+    [{:invalid_provenance, category, key} | errors]
+  end
+
+  defp validate_provenance_keys(errors, provenance, resolved, category) do
+    Enum.reduce(provenance, errors, fn {key, _source}, errs ->
+      if Map.has_key?(resolved, key) do
+        errs
+      else
+        [{:invalid_provenance, category, key} | errs]
+      end
+    end)
+  end
 
   defp resolve_workflow(workflow, opts) do
     profiles = Keyword.get(opts, :profiles, [])

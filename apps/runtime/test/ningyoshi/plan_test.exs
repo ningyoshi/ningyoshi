@@ -154,6 +154,62 @@ defmodule Ningyoshi.PlanTest do
     assert {:invalid_profile, :not_a_map} in errors
   end
 
+  test "validates resolved values and provenance against base values and allowed overrides" do
+    assert {:ok, plan} = Plan.resolve(definition())
+    assert {:ok, ^plan} = Plan.validate(plan)
+
+    forged_input = %{
+      plan
+      | inputs: Map.put(plan.inputs, :undeclared, "injected"),
+        provenance: put_in(plan.provenance, [:inputs, :undeclared], :run)
+    }
+
+    assert {:error, errors} = Plan.validate(forged_input)
+    assert {:unsupported_override, :inputs, :undeclared} in errors
+
+    forged_alias = %{
+      plan
+      | resource_aliases: Map.put(plan.resource_aliases, :other_repo, "injected"),
+        provenance: put_in(plan.provenance, [:resource_aliases, :other_repo], {:profile, "acme"})
+    }
+
+    assert {:error, errors} = Plan.validate(forged_alias)
+    assert {:unsupported_override, :resource_aliases, :other_repo} in errors
+
+    tampered_base = %{plan | inputs: Map.put(plan.inputs, :title, "tampered")}
+    assert {:error, errors} = Plan.validate(tampered_base)
+    assert {:invalid_provenance, :inputs, :title} in errors
+
+    missing_base = %{plan | inputs: Map.delete(plan.inputs, :reviewer_note)}
+    assert {:error, errors} = Plan.validate(missing_base)
+    assert {:missing_resolved_value, :inputs, :reviewer_note} in errors
+
+    missing_provenance = %{
+      plan
+      | provenance: update_in(plan.provenance, [:inputs], &Map.delete(&1, :title))
+    }
+
+    assert {:error, errors} = Plan.validate(missing_provenance)
+    assert {:invalid_provenance, :inputs, :title} in errors
+
+    invalid_source = %{
+      plan
+      | provenance: put_in(plan.provenance, [:inputs, :title], :other)
+    }
+
+    assert {:error, errors} = Plan.validate(invalid_source)
+    assert {:invalid_provenance, :inputs, :title} in errors
+
+    assert {:ok, overridden} =
+             Plan.resolve(definition(),
+               profiles: [%{name: "acme", inputs: %{branch: "acme-main"}}],
+               profile: "acme",
+               overrides: %{inputs: %{title: "run title"}}
+             )
+
+    assert {:ok, ^overridden} = Plan.validate(overridden)
+  end
+
   test "revalidates workflow structs at the plan boundary" do
     workflow = Fixture.workflow()
     invalid = %{workflow | start_step: :missing}

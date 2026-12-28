@@ -52,6 +52,19 @@ defmodule Ningyoshi.RunTest do
     assert {run.installation_id, run.id} == {"local-installation", "run-1"}
   end
 
+  test "rejects a resolved plan whose allowed overrides were bypassed" do
+    valid_plan = plan()
+
+    forged_plan = %{
+      valid_plan
+      | inputs: Map.put(valid_plan.inputs, :undeclared, "injected"),
+        provenance: put_in(valid_plan.provenance, [:inputs, :undeclared], :run)
+    }
+
+    assert {:error, errors} = Run.new(forged_plan, attrs())
+    assert {:unsupported_override, :inputs, :undeclared} in errors
+  end
+
   test "rejects a plan whose workflow struct is invalid" do
     valid_plan = plan()
     invalid_plan = %{valid_plan | workflow: %{valid_plan.workflow | start_step: :missing}}
