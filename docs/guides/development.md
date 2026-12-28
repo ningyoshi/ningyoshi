@@ -128,20 +128,21 @@ This writes one HTML file per measured module to `apps/runtime/cover/`.
 
 ExCoveralls is a test-only dependency: it is not included in production
 releases. It emits the Codecov JSON directly and exports the counters used by
-`mix test.coverage`, so the suite runs once. The project configures the
-coverage summary threshold to `0`, and ExCoveralls' default
-`minimum_coverage` is `0`, so coverage percentages do not fail local runs or
-CI during bootstrap; test failures still return a non-zero exit status.
-`codecov.yml` marks the Codecov project and patch statuses as informational,
-so they do not gate merges or change thresholds.
+`mix test.coverage`, so the suite runs once. Coverage percentages do not fail
+local runs or CI during bootstrap: `mix coveralls.json` uses ExCoveralls'
+default `minimum_coverage` of `0` (from ExCoveralls' coverage options, not
+Mix's `summary` threshold), and `mix test.coverage` uses the configured Mix
+`test_coverage` `summary: [threshold: 0]`. Test failures still return a
+non-zero exit status. `codecov.yml` marks the Codecov project and patch
+statuses as informational, so they do not gate merges or change thresholds.
 
 ### What the coverage measures
 
 ExCoveralls wraps Erlang's `:cover`, which records a hit count per executable
 *line*. `mix help test.coverage` describes the same line-only model: branch,
 condition, expression, operand, and partial-line coverage are not measured. A
-line hit is execution evidence, not proof that every branch or operand ran or
-that assertions check the behavior.
+line hit cannot establish branch, condition, or operand coverage, nor that
+assertions exist or check the behavior correctly.
 
 - Blank lines, comments, standalone literals, and non-executable patterns are
   not tracked. Modules with no executable lines can still appear in reports
@@ -194,12 +195,13 @@ rerunning tests. The `runtime-coverage` artifact publishes
 `if-no-files-found: error`.
 
 The workflow uploads `apps/runtime/cover/runtime.json` with the official
-[`codecov/codecov-action@v7.2.0`](https://github.com/codecov/codecov-action)
-for pull requests and pushes to `main`, using `use_oidc: true`,
-`disable_search: true`, and `fail_ci_if_error: true`. The upload uses GitHub
-OIDC through `id-token: write`; no long-lived `CODECOV_TOKEN` secret is stored.
-The job's permissions are limited to `contents: read` and `id-token: write`.
-An upload error fails the job because of `fail_ci_if_error: true`.
+[`codecov/codecov-action`](https://github.com/codecov/codecov-action) v7.2.0,
+pinned to commit `84b928902c8a96b3233d9019a0c1384c2a593d32`, for pull requests
+and pushes to `main`, using `use_oidc: true`, `disable_search: true`, and
+`fail_ci_if_error: true`. The upload uses GitHub OIDC through
+`id-token: write`; no long-lived `CODECOV_TOKEN` secret is stored. The job's
+permissions are limited to `contents: read` and `id-token: write`. An upload
+error fails the job because of `fail_ci_if_error: true`.
 
 On a pull request from a fork, the action detects that the PR head repository
 differs from this repository and does not request an OIDC token. It falls
