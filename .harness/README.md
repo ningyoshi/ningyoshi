@@ -8,8 +8,8 @@ of development harness artifacts, project knowledge, source code, and tests.
 
 ## Start a run
 
-1. Select an open [GitHub issue](https://github.com/ningyoshi/ningyoshi/issues) or create one using
-   the [task template](../.github/ISSUE_TEMPLATE/task.md). Confirm the
+1. Select an open [GitHub issue](https://github.com/ningyoshi/ningyoshi/issues)
+   or create one using the appropriate issue template. Confirm the
    objective, acceptance criteria, and maintainer authorization.
 2. Select a workflow from [workflows/](workflows/). Record its source
    revision in the task. Assign an executor to each step when it is reached.
@@ -25,6 +25,27 @@ A stop state of `pause` suspends execution until the maintainer resolves the
 blocker. A stop state of `complete` records the end of the run.
 
 ## Task tracking
+
+Choose the appropriate issue template:
+
+- [Work item](../.github/ISSUE_TEMPLATE/task.md): an actionable development
+  task with objective, scope, and acceptance criteria.
+- [Bug report](../.github/ISSUE_TEMPLATE/bug.md): observed and expected
+  behavior, reproduction details, and relevant environment.
+- [Feature request](../.github/ISSUE_TEMPLATE/feature.md): a problem or use
+  case and desired outcome, without requiring an implementation proposal.
+- [Documentation issue](../.github/ISSUE_TEMPLATE/documentation.md): missing,
+  incorrect, or confusing documentation.
+
+Before executing a report or request, the maintainer and planner clarify
+scope and add independently verifiable acceptance criteria to the existing
+issue. Use the same issue throughout; do not create a duplicate work item
+just to change its format. A bug fix follows the feature workflow and
+includes regression verification at the lowest practical test level. A
+feature request follows the feature workflow once accepted for development.
+Small documentation-only changes may use the documentation workflow when
+the maintainer explicitly authorizes skipping independent review. An issue
+label classifies the request; it does not authorize or start execution.
 
 GitHub Issues are the source of truth for development work items, not files
 in the repository. Use the GitHub issue number as the task identifier. Keep specifications,

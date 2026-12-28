@@ -33,6 +33,9 @@ ningyoshi/
 │               └── application_test.exs
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
+│   │   ├── bug.md
+│   │   ├── documentation.md
+│   │   ├── feature.md
 │   │   └── task.md
 │   └── workflows/
 │       └── ci.yml
