@@ -12,6 +12,9 @@ permissions:
 jobs:
   runtime:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: apps/runtime
@@ -38,7 +41,10 @@ jobs:
         run: MIX_ENV=test mix compile --warnings-as-errors
 
       - name: Run tests with coverage
-        run: mix test --cover --warnings-as-errors
+        run: mix coveralls.json --subdir apps/runtime/ --warnings-as-errors
+
+      - name: Generate HTML coverage report
+        run: mix test.coverage
 
       - name: Upload coverage report
         if: always()
@@ -47,3 +53,11 @@ jobs:
           name: runtime-coverage
           path: apps/runtime/cover
           if-no-files-found: error
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: apps/runtime/cover/runtime.json
+          disable_search: true
+          fail_ci_if_error: true
