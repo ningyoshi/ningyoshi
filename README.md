@@ -1,7 +1,9 @@
 # Ningyōshi (人形師)
 
-[![CI](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml?query=branch%3Amain)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+<p>
+  <a href="https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ningyoshi/ningyoshi/ci.yml?branch=main&amp;label=CI&amp;logo=github&amp;style=flat-square" /></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?label=License&amp;style=flat-square" /></a>
+</p>
 
 <p>
   <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Line coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Fline.json&amp;style=flat-square&amp;label=Line" /></a>
