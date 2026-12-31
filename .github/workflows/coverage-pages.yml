@@ -1,0 +1,217 @@
+name: Coverage Pages
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: coverage-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+      pages: read
+    outputs:
+      target: ${{ steps.scope.outputs.target }}
+      pr: ${{ steps.scope.outputs.pr }}
+      sha: ${{ steps.scope.outputs.sha }}
+    steps:
+      - name: Validate trusted CI run and current revision
+        id: scope
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner.toLowerCase();
+            const fullName = (context.repo.owner + '/' + context.repo.repo).toLowerCase();
+            const sameRepo = (name) => typeof name === 'string' && name.toLowerCase() === fullName;
+            if (run.conclusion !== 'success' || !sameRepo(run.head_repository?.full_name)) return;
+            if (!/^[0-9a-f]{40}$/.test(run.head_sha)) return;
+            if (run.event === 'pull_request') {
+              // No fork artifacts, even when a collaborator reruns their CI.
+              const candidates = run.pull_requests ?? [];
+              if (candidates.length !== 1) return;
+              const number = candidates[0].number;
+              if (!Number.isSafeInteger(number) || number < 1) return;
+              const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: number});
+              if (pr.state !== 'open' || !sameRepo(pr.head.repo?.full_name) || pr.head.sha !== run.head_sha ||
+                  pr.base.ref !== 'main' || !sameRepo(pr.base.repo?.full_name)) return;
+              if (typeof pr.user?.login !== 'string' || typeof run.actor?.login !== 'string' ||
+                  pr.user.login.toLowerCase() !== run.actor.login.toLowerCase()) return;
+              if (!['OWNER', 'MEMBER', 'COLLABORATOR'].includes(pr.author_association)) return;
+              core.setOutput('target', 'pr/' + number);
+              core.setOutput('pr', String(number));
+            } else if (run.event === 'push' && run.head_branch === 'main') {
+              const {data: main} = await github.rest.repos.getBranch({...context.repo, branch: 'main'});
+              if (main.commit.sha !== run.head_sha) return;
+              core.setOutput('target', 'main');
+            } else {
+              return;
+            }
+            core.setOutput('sha', run.head_sha);
+      - name: Configure Pages
+        if: steps.scope.outputs.target != ''
+        uses: actions/configure-pages@v5
+      - name: Check out trusted default branch (never pull request code)
+        if: steps.scope.outputs.target != ''
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: coverage-store
+      - name: Download runtime coverage report
+        if: steps.scope.outputs.target != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: runtime-coverage
+          path: ${{ runner.temp }}/hering-runtime
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Generate minimal Shields.io endpoint payloads
+        if: steps.scope.outputs.target != ''
+        working-directory: coverage-store
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/hering-runtime/hering.json"
+          test -f "$source"
+          test ! -L "$source"
+          python3 .github/scripts/coverage_badges.py "$source" "$RUNNER_TEMP/hering-badges/1.20-28"
+      - name: Update static report store
+        if: steps.scope.outputs.target != ''
+        working-directory: coverage-store
+        env:
+          TARGET: ${{ steps.scope.outputs.target }}
+          REPORT_SHA: ${{ steps.scope.outputs.sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" == main || "$TARGET" =~ ^pr/[1-9][0-9]*$ ]]
+          [[ "$REPORT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          if git ls-remote --exit-code origin refs/heads/coverage-pages >/dev/null; then
+            git fetch --depth=1 origin refs/heads/coverage-pages
+            git switch --detach FETCH_HEAD
+          else
+            status=$?
+            test "$status" -eq 2
+            git switch --orphan coverage-pages
+          fi
+          source="$RUNNER_TEMP/hering-runtime/hering.html"
+          test -f "$source"
+          test ! -L "$source"
+          test -s "$source"
+          mkdir -p "$TARGET/1.20-28"
+          cp -- "$source" "$TARGET/1.20-28/index.html"
+          mkdir -p "$TARGET/1.20-28/badges"
+          for metric in line statement function branch condition; do
+            cp -- "$RUNNER_TEMP/hering-badges/1.20-28/$metric.json" "$TARGET/1.20-28/badges/$metric.json"
+          done
+          # Never execute downloaded HTML. Publish only the report and minimal badge payloads.
+          cat > "$TARGET/index.html" <<EOF
+          <!doctype html>
+          <html lang="en"><meta charset="utf-8"><title>Hering coverage</title>
+          <h1>Hering coverage: $TARGET</h1>
+          <p>Source commit: <code>$REPORT_SHA</code></p>
+          <p><a href="https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID">CI run</a></p>
+          <ul><li><a href="1.20-28/">Elixir 1.20 / OTP 28</a></li></ul></html>
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          links = []
+          if Path("main/index.html").is_file():
+              links.append('<li><a href="main/">main</a></li>')
+          for path in sorted(Path("pr").glob("*/index.html"),
+                             key=lambda p: int(p.parent.name) if p.parent.name.isdigit() else 0,
+                             reverse=True):
+              if path.parent.name.isascii() and path.parent.name.isdecimal():
+                  n = path.parent.name
+                  links.append(f'<li><a href="pr/{n}/">PR #{n}</a></li>')
+          Path("index.html").write_text(
+              '<!doctype html><html lang="en"><meta charset="utf-8">'
+              '<title>Hering coverage previews</title><h1>Hering coverage previews</h1>'
+              '<p>Latest successful CI report for each PR or main.</p>'
+              '<ul>' + ''.join(links) + '</ul></html>\n', encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html "$TARGET"
+          if ! git diff --cached --quiet; then
+            git commit -m "Update coverage for $TARGET ($REPORT_SHA)"
+          fi
+          git push origin HEAD:refs/heads/coverage-pages
+          mkdir -p "$RUNNER_TEMP/coverage-site"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/coverage-site"
+      - name: Upload Pages artifact
+        if: steps.scope.outputs.target != ''
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/coverage-site
+
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.target != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish coverage previews
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  comment:
+    needs: [prepare, deploy]
+    if: needs.prepare.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Add or update PR coverage links
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ needs.prepare.outputs.pr }}
+          REPORT_SHA: ${{ needs.prepare.outputs.sha }}
+          PAGE_URL: ${{ needs.deploy.outputs.url }}
+        with:
+          script: |
+            const number = Number(process.env.PR_NUMBER);
+            const sha = process.env.REPORT_SHA;
+            const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: number});
+            if (pr.state !== 'open' || pr.head.sha !== sha) return;
+            const base = process.env.PAGE_URL.replace(/\/$/, '') + '/pr/' + number + '/';
+            const marker = '<!-- hering-coverage-preview -->';
+            const body = [
+              marker,
+              '### Hering HTML coverage',
+              'Latest successful coverage report for commit `' + sha.slice(0, 12) + '`:',
+              '',
+              '- [Elixir 1.20 / OTP 28](' + base + '1.20-28/)',
+              '',
+              '[Coverage index](' + base + ') · [CI run](' + context.payload.workflow_run.html_url + ')'
+            ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: number, per_page: 100
+            });
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({...context.repo, comment_id: previous.id, body});
+            } else {
+              await github.rest.issues.createComment({...context.repo, issue_number: number, body});
+            }
