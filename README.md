@@ -1,7 +1,6 @@
 # Ningyōshi (人形師)
 
 [![CI](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml?query=branch%3Amain)
-[![Runtime line coverage](https://codecov.io/gh/ningyoshi/ningyoshi/branch/main/graph/badge.svg)](https://codecov.io/gh/ningyoshi/ningyoshi)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 *Local by design. Distributed by choice.*
@@ -32,7 +31,9 @@ mix test
 ```
 
 See the [development guide](docs/guides/development.md) for setup, checks
-and coverage commands. Coverage measures executable lines, not branches.
+and coverage commands. Coverage uses Hering's line, statement, function,
+branch and condition metrics together with completeness and unsupported-site
+evidence.
 
 - [Contributor instructions](AGENTS.md)
 - [Development harness](.harness/README.md)

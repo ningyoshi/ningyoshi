@@ -7,11 +7,7 @@ defmodule Ningyoshi.MixProject do
       version: "0.1.0",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
-      test_coverage: [
-        tool: ExCoveralls,
-        export: "runtime",
-        summary: [threshold: 0]
-      ],
+      test_coverage: [summary: [threshold: 0]],
       deps: deps()
     ]
   end
@@ -24,19 +20,9 @@ defmodule Ningyoshi.MixProject do
     ]
   end
 
-  def cli do
-    [
-      preferred_envs: [
-        coveralls: :test,
-        "coveralls.html": :test,
-        "coveralls.json": :test
-      ]
-    ]
-  end
-
   defp deps do
     [
-      {:excoveralls, "~> 0.18.5", only: :test}
+      {:hering, "~> 0.1.0", only: :test, runtime: false}
     ]
   end
 end
