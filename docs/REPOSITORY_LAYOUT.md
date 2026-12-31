@@ -144,7 +144,8 @@ assignments, evidence, and task status. Keep individual work items in
 Specifications and architecture decisions remain in version control.
 Keep reusable skills separate from one-off task instructions.
 
-GitHub Actions definitions belong under `.github/workflows/`, development
+GitHub Actions definitions belong under `.github/workflows/`, CI helper
+scripts that are not component code live under `.github/scripts/`, development
 agent workflows under `.harness/workflows/`, and example user-configurable
 runtime workflows under `examples/`.
 

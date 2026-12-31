@@ -175,4 +175,7 @@ coverage step runs `MIX_ENV=test mix hering --warnings-as-errors`, then
 `MIX_ENV=test mix hering.html` renders the HTML report. The
 `runtime-coverage` artifact publishes `apps/runtime/cover/` (`hering.json` and
 `hering.html`) with `if-no-files-found: error`; there is no external coverage
-upload service.
+service upload. On successful CI, the Coverage Pages workflow publishes the
+HTML report and Shields badge payloads for `main` and eligible PRs on GitHub
+Pages; see [browser coverage previews](../COVERAGE_PREVIEWS.md) for the
+publishing rules, badge semantics, and setup.

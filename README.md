@@ -3,6 +3,14 @@
 [![CI](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ningyoshi/ningyoshi/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
+<p>
+  <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Line coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Fline.json&amp;style=flat-square&amp;label=Line" /></a>
+  <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Statement coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Fstatement.json&amp;style=flat-square&amp;label=Statement" /></a>
+  <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Function coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Ffunction.json&amp;style=flat-square&amp;label=Function" /></a>
+  <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Branch coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Fbranch.json&amp;style=flat-square&amp;label=Branch" /></a>
+  <a href="https://ningyoshi.github.io/ningyoshi/main/1.20-28/"><img alt="Condition coverage of supported sites; open report for evidence status" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fningyoshi.github.io%2Fningyoshi%2Fmain%2F1.20-28%2Fbadges%2Fcondition.json&amp;style=flat-square&amp;label=Condition" /></a>
+</p>
+
 *Local by design. Distributed by choice.*
 
 Ningyōshi is an open-source project to build an event-driven agent runtime
